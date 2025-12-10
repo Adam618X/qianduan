@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>美食天堂 -深度算法</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        const CHANNEL = new BroadcastChannel('smartfood_v4_channel');
+
+        const RAW_DISH_DATA = `
+川菜|火锅|麻辣鲜香|混合食材|煮/炖
+川菜|麻婆豆腐|麻辣鲜香|素食(豆制品)|炒
+川菜|水煮鱼|麻辣鲜香|海鲜/河鲜|煮/炖
+川菜|回锅肉|复合风味(咸鲜+香辣)|肉类(猪肉)|炒
+川菜|鱼香肉丝|复合风味(鱼香)|肉类(猪肉)|炒
+川菜|夫妻肺片|麻辣鲜香|肉类(牛肉/牛杂)|凉拌/卤制
+川菜|宫保鸡丁|复合风味(宫保)|肉类(鸡肉)|炒
+川菜|水煮牛肉|麻辣鲜香|肉类(牛肉)|煮/炖
+川菜|冷吃兔|麻辣鲜香|肉类(兔肉)|凉拌/卤制
+川菜|自贡冷吃牛肉|麻辣鲜香|肉类(牛肉)|凉拌/卤制
+川菜|担担面|麻辣鲜香|主食(面食)|主食/小吃
+川菜|龙抄手|咸鲜本味|主食(面食)|煮/炖
+川菜|钟水饺|复合风味(甜辣)|主食(面食)|煮/炖+凉拌
+川菜|赖汤圆|甜咸平衡|主食(糯米)|煮/炖
+川菜|鱼香茄子|复合风味(鱼香)|素食(蔬菜)|炒
+川菜|宫保虾球|复合风味(宫保)|海鲜/河鲜|炒
+川菜|麻辣兔头|麻辣鲜香|肉类(兔肉)|卤制+炒
+川菜|香辣蟹|麻辣鲜香|海鲜/河鲜|炒
+川菜|酸菜鱼|酸辣开胃|海鲜/河鲜|煮/炖
+川菜|毛血旺|麻辣鲜香|混合食材|煮/炖
+川菜|蒜泥白肉|复合风味(蒜香+咸鲜)|肉类(猪肉)|凉拌
+川菜|樟茶鸭|咸鲜本味|肉类(鸭肉)|烤/炸
+川菜|陈皮兔丁|复合风味(陈皮香+麻辣)|肉类(兔肉)|凉拌/卤制
+川菜|干煸四季豆|麻辣鲜香|素食(蔬菜)|炒
+川菜|辣子鸡|麻辣鲜香|肉类(鸡肉)|炒/炸
+川菜|花椒鸡|麻辣鲜香|肉类(鸡肉)|煮/炖
+川菜|香辣小龙虾|麻辣鲜香|海鲜/河鲜|炒
+川菜|烤脑花|麻辣鲜香|肉类(猪脑)|烤
+川菜|冒菜|麻辣鲜香|混合食材|煮/炖
+川菜|串串香|麻辣鲜香|混合食材|煮/炖
+川菜|钵钵鸡|麻辣鲜香|混合食材|煮/炖+凉拌
+粤菜|烧鹅|咸鲜本味|肉类(鸭肉)|烤
+粤菜|虾饺|咸鲜本味|海鲜/河鲜|蒸
+粤菜|清蒸鱼|咸鲜本味|海鲜/河鲜|蒸
+粤菜|云吞面|咸鲜本味|混合食材(面食+肉类)|煮/炖+主食
+粤菜|叉烧|甜咸平衡|肉类(猪肉)|烤
+粤菜|白切鸡|咸鲜本味|肉类(鸡肉)|煮/炖
+粤菜|白灼虾|咸鲜本味|海鲜/河鲜|煮/炖
+粤菜|蒜蓉粉丝蒸扇贝|咸鲜本味|海鲜/河鲜|蒸
+粤菜|干炒牛河|咸鲜本味|混合食材(面食+牛肉)|炒
+粤菜|叉烧包|甜咸平衡|主食(面食)|蒸
+粤菜|蛋挞|甜咸平衡|主食/小吃(糕点)|烤
+粤菜|肠粉|咸鲜本味|主食(米制品)|蒸
+粤菜|姜撞奶|甜咸平衡|主食/小吃(奶制品)|煮/炖
+粤菜|双皮奶|甜咸平衡|主食/小吃(奶制品)|蒸
+粤菜|杨枝甘露|甜咸平衡(甜为主)|主食/小吃(甜品)|凉拌
+粤菜|烧腊拼盘|咸鲜本味+甜咸平衡|肉类(多品种)|烤/卤制
+粤菜|盐焗鸡|咸鲜本味|肉类(鸡肉)|烤/卤制
+粤菜|豉油鸡|酱香浓郁|肉类(鸡肉)|卤制
+粤菜|陈皮鸭|复合风味(陈皮香+咸鲜)|肉类(鸭肉)|卤制+炖
+粤菜|冬瓜薏米老鸭汤|清淡素雅|混合食材(肉类+蔬菜)|炖
+粤菜|沙茶牛肉|复合风味(沙茶香)|肉类(牛肉)|炒
+粤菜|柱侯鸡|酱香浓郁|肉类(鸡肉)|炖/炒
+粤菜|梅菜扣肉|甜咸平衡|混合食材(猪肉+蔬菜)|蒸/炖
+粤菜|广式靓汤|清淡素雅|混合食材|炖
+粤菜|虾饺皇|咸鲜本味|海鲜/河鲜|蒸
+粤菜|烧卖|咸鲜本味|混合食材(肉类+主食)|蒸
+粤菜|糯米鸡|咸鲜本味|混合食材(主食+肉类)|蒸
+粤菜|萝卜糕|咸鲜本味|主食(米制品+蔬菜)|煎/蒸
+粤菜|马蹄糕|甜咸平衡|主食/小吃(米制品)|蒸
+粤菜|鱼蛋|咸鲜本味|海鲜/河鲜|煮/炸
+粤菜|牛丸|咸鲜本味|肉类(牛肉)|煮/炸
+粤菜|及第粥|清淡素雅|混合食材(主食+肉类)|煮/炖
+粤菜|艇仔粥|清淡素雅|混合食材(主食+海鲜)|煮/炖
+粤菜|皮蛋瘦肉粥|清淡素雅|混合食材(主食+肉类)|煮/炖
+粤菜|沙姜鸡|复合风味(沙姜香+咸鲜)|肉类(鸡肉)|卤制/蒸
+鲁菜|九转大肠|复合风味(甜酸咸鲜)|肉类(猪肉)|炒/卤制
+鲁菜|葱烧海参|咸鲜本味|海鲜/河鲜|炒/炖
+鲁菜|油焖大虾|甜咸平衡|海鲜/河鲜|炒/焖
+鲁菜|四喜丸子|咸鲜本味|肉类(猪肉)|炸+炖
+鲁菜|德州扒鸡|咸鲜本味|肉类(鸡肉)|卤制+烤
+鲁菜|糖醋鲤鱼|复合风味(甜酸)|海鲜/河鲜|炸+炒
+鲁菜|糟溜鱼片|复合风味(糟香+咸鲜)|海鲜/河鲜|炒
+鲁菜|葱爆羊肉|咸鲜本味|肉类(羊肉)|炒
+鲁菜|炸蛎黄|咸鲜本味|海鲜/河鲜|炸
+鲁菜|清蒸加吉鱼|咸鲜本味|海鲜/河鲜|蒸
+鲁菜|红烧海螺|咸鲜本味|海鲜/河鲜|炒/炖
+鲁菜|醋椒鱼|酸辣开胃|海鲜/河鲜|煮/炖
+鲁菜|扒原壳鲍鱼|咸鲜本味|海鲜/河鲜|蒸
+鲁菜|油爆双脆|咸鲜本味|肉类(猪杂)|炒
+鲁菜|清汤燕窝|清淡素雅|肉类(滋补品)|炖
+鲁菜|奶汤蒲菜|清淡素雅|素食(蔬菜)|煮/炖
+鲁菜|乌鱼蛋汤|咸鲜本味|海鲜/河鲜|煮/炖
+鲁菜|爆炒腰花|咸鲜本味|肉类(猪杂)|炒
+鲁菜|酱爆鸡丁|酱香浓郁|肉类(鸡肉)|炒
+鲁菜|糖醋里脊|复合风味(甜酸)|肉类(猪肉)|炸+炒
+鲁菜|红烧带鱼|咸鲜本味|海鲜/河鲜|炸+炖
+鲁菜|蒜蓉粉丝蒸虾|咸鲜本味|海鲜/河鲜|蒸
+鲁菜|酱牛肉|酱香浓郁|肉类(牛肉)|卤制
+鲁菜|卤味拼盘|酱香浓郁|肉类(多品种)|卤制
+鲁菜|博山酥锅|咸鲜本味|混合食材|炖/卤制
+鲁菜|济南把子肉|咸鲜本味|肉类(猪肉)|炖
+鲁菜|青岛锅贴|咸鲜本味|混合食材(主食+肉类)|煎
+鲁菜|海鲜卤面|酱香浓郁|混合食材(主食+海鲜)|煮+卤制
+鲁菜|鲅鱼水饺|咸鲜本味|混合食材(主食+海鲜)|煮
+鲁菜|辣炒花蛤|麻辣鲜香|海鲜/河鲜|炒
+鲁菜|清蒸梭子蟹|咸鲜本味|海鲜/河鲜|蒸
+鲁菜|红烧排骨|咸鲜本味|肉类(猪肉)|炖
+鲁菜|清炖鸡汤|清淡素雅|肉类(鸡肉)|炖
+苏菜|松鼠桂鱼|复合风味(甜酸)|海鲜/河鲜|炸+炒
+苏菜|蟹粉狮子头|咸鲜本味|肉类(猪肉)|蒸/炖
+苏菜|扬州炒饭|咸鲜本味|混合食材(主食+肉类+蔬菜)|炒
+苏菜|三套鸭|咸鲜本味|肉类(鸭肉+鸡肉+鸽子肉)|蒸/炖
+苏菜|盐水鸭|咸鲜本味|肉类(鸭肉)|卤制
+苏菜|清炖狮子头|咸鲜本味|肉类(猪肉)|炖
+苏菜|无锡酱排骨|甜咸平衡|肉类(猪肉)|炖/卤制
+苏菜|南京板鸭|咸鲜本味|肉类(鸭肉)|卤制+风干
+苏菜|镇江肴肉|咸鲜本味|肉类(猪肉)|卤制
+苏菜|清蒸白鱼|咸鲜本味|海鲜/河鲜|蒸
+苏菜|白灼白虾|咸鲜本味|海鲜/河鲜|煮
+苏菜|银鱼炒蛋|咸鲜本味|混合食材(海鲜+蛋类)|炒
+苏菜|扬州酱菜|咸鲜本味|素食(蔬菜)|腌制
+苏菜|高邮咸鸭蛋|咸鲜本味|蛋类|腌制
+苏菜|淮安软兜长鱼|咸鲜本味|海鲜/河鲜|炒
+苏菜|镇江锅盖面|咸鲜本味|主食(面食)|煮+主食
+苏菜|常熟叫花鸡|咸鲜本味|肉类(鸡肉)|烤+蒸
+苏菜|南京鸭血粉丝汤|咸鲜本味|混合食材(主食+肉类+海鲜)|煮/炖
+苏菜|水晶肴肉|咸鲜本味|肉类(猪肉)|卤制
+苏菜|文思豆腐|清淡素雅|素食(豆制品)|煮/炖
+苏菜|拆烩鱼头|咸鲜本味|海鲜/河鲜|炖+炒
+苏菜|霸王别姬|咸鲜本味|混合食材(鸡肉+海鲜)|炖
+苏菜|梁溪脆鳝|甜咸平衡|海鲜/河鲜|炸+炒
+苏菜|桂花糯米藕|甜咸平衡|混合食材(蔬菜+主食)|蒸/炖
+苏菜|酒酿圆子|甜咸平衡|主食(糯米)|煮
+苏菜|太湖银鱼羹|清淡素雅|海鲜/河鲜|煮/炖
+苏菜|常州大麻糕|咸鲜本味|主食(面食)|烤/煎
+苏菜|苏州糕团|甜咸平衡|主食(米制品)|蒸
+苏菜|南通跳面|咸鲜本味|主食(面食)|煮+主食
+苏菜|泰州干丝|清淡素雅|素食(豆制品)|凉拌/煮
+苏菜|盐城藕粉圆|甜咸平衡|主食(糯米+藕粉)|煮
+苏菜|连云港梭子蟹|咸鲜本味|海鲜/河鲜|蒸/炒
+苏菜|宿迁黄狗猪头肉|咸鲜本味|肉类(猪肉)|卤制
+闽菜|佛跳墙|咸鲜本味|混合食材(海鲜+肉类+滋补品)|蒸/炖
+闽菜|荔枝肉|复合风味(甜酸)|肉类(猪肉)|炸+炒
+闽菜|福州鱼丸|咸鲜本味|海鲜/河鲜|煮/炸
+闽菜|土笋冻|咸鲜本味|海鲜/河鲜(软体动物)|煮+冷藏
+闽菜|醉糟鸡|复合风味(糟香+咸鲜)|肉类(鸡肉)|腌制+卤制
+闽菜|红糟肉|复合风味(糟香+咸鲜)|肉类(猪肉)|炒+卤制
+闽菜|糟鳗|复合风味(糟香+咸鲜)|海鲜/河鲜|炒+卤制
+闽菜|清蒸包公鱼|咸鲜本味|海鲜/河鲜|蒸
+闽菜|红鲟蒸饭|咸鲜本味|混合食材(海鲜+主食)|蒸
+闽菜|莆田卤面|酱香浓郁|混合食材(主食+肉类+海鲜)|煮/卤制
+闽菜|厦门沙茶面|复合风味(沙茶香)|混合食材(主食+肉类+海鲜)|煮+主食
+闽菜|泉州肉粽|咸鲜本味|混合食材(主食+肉类+海鲜)|蒸
+闽菜|福鼎肉片|咸鲜本味|肉类(猪肉)|煮
+闽菜|醉虾醉蟹|咸鲜本味|海鲜/河鲜|腌制
+闽菜|白灼虾|咸鲜本味|海鲜/河鲜|煮
+闽菜|蒜蓉竹蛏|咸鲜本味|海鲜/河鲜|蒸
+闽菜|酱油水海鱼|酱香浓郁|海鲜/河鲜|煮/炖
+闽菜|闽南炸五香|咸鲜本味|混合食材(肉类+蔬菜)|炸
+闽菜|姜母鸭|复合风味(姜香+咸鲜)|肉类(鸭肉)|炖/烤
+闽菜|同安封肉|咸鲜本味|肉类(猪肉)|炖
+闽菜|泉州面线糊|清淡素雅|混合食材(主食+肉类+海鲜)|煮/炖
+闽菜|福州肉燕|咸鲜本味|混合食材(主食+肉类)|煮
+闽菜|宁德大黄鱼|咸鲜本味|海鲜/河鲜|蒸/煮
+闽菜|龙岩八大干|咸鲜本味+酱香浓郁|素食/肉类|腌制+风干
+闽菜|三明熏鸭|复合风味(熏香+咸鲜)|肉类(鸭肉)|熏+卤制
+闽菜|漳州卤面|酱香浓郁|混合食材(主食+肉类+海鲜)|煮/卤制
+闽菜|平和琯溪蜜柚甜品|甜咸平衡(甜为主)|主食/小吃(甜品)|凉拌
+闽菜|莆田兴化粉|咸鲜本味|主食(米制品)|煮+主食
+闽菜|南平熏鹅|复合风味(熏香+咸鲜)|肉类(鹅肉)|熏+卤制
+闽菜|永安叉叉果|咸鲜本味|主食(米制品)|蒸+凉拌
+闽菜|福清鱼丸|咸鲜本味|海鲜/河鲜|煮/炸
+闽菜|惠安鱼卷|咸鲜本味|海鲜/河鲜|蒸/煮
+闽菜|东山小管|咸鲜本味|海鲜/河鲜|炒/煮
+闽菜|漳浦肉圆|咸鲜本味|肉类(猪肉)|蒸/煮
+浙菜|西湖醋鱼|复合风味(甜酸)|海鲜/河鲜|煮+炒
+浙菜|龙井虾仁|咸鲜本味|海鲜/河鲜|炒
+浙菜|东坡肉|甜咸平衡|肉类(猪肉)|蒸/炖
+浙菜|叫花鸡|咸鲜本味|肉类(鸡肉)|烤+蒸
+浙菜|宁波汤圆|甜咸平衡(甜为主)|主食(糯米)|煮
+浙菜|宋嫂鱼羹|咸鲜本味|海鲜/河鲜|煮/炖
+浙菜|西湖莼菜汤|清淡素雅|素食(蔬菜)|煮/炖
+浙菜|杭州酱鸭|酱香浓郁|肉类(鸭肉)|卤制+风干
+浙菜|宁波醉虾|咸鲜本味|海鲜/河鲜|腌制
+浙菜|绍兴醉鸡|复合风味(酒香+咸鲜)|肉类(鸡肉)|腌制+卤制
+浙菜|嘉兴粽子|咸鲜本味|混合食材(主食+肉类+海鲜)|蒸
+浙菜|湖州千张包|咸鲜本味|混合食材(豆制品+肉类)|蒸/煮
+浙菜|温州鱼丸|咸鲜本味|海鲜/河鲜|煮/炒
+浙菜|台州三门青蟹|咸鲜本味|海鲜/河鲜|蒸/炒
+浙菜|金华火腿|咸鲜本味|肉类(猪肉)|腌制+风干
+浙菜|东阳沃面|咸鲜本味|混合食材(主食+肉类+蔬菜)|煮/炒
+浙菜|永康肉麦饼|咸鲜本味|混合食材(主食+肉类)|煎
+浙菜|衢州三头一掌|麻辣鲜香|肉类(猪杂+鸭头+鸡爪)|卤制/炒
+浙菜|绍兴梅干菜扣肉|甜咸平衡|混合食材(猪肉+蔬菜)|蒸/炖
+浙菜|杭州片儿川|咸鲜本味|混合食材(主食+肉类+蔬菜)|煮/炒
+浙菜|宁波年糕|咸鲜本味|主食(米制品)|炒/煮
+浙菜|舟山海鲜面|咸鲜本味|混合食材(主食+海鲜)|煮+主食
+浙菜|丽水山粉饺|咸鲜本味|混合食材(主食+肉类+蔬菜)|蒸
+浙菜|温州灯盏糕|咸鲜本味|混合食材(主食+蔬菜+蛋类)|炸
+浙菜|绍兴黄酒焖肉|复合风味(酒香+咸鲜)|肉类(猪肉)|炖
+浙菜|杭州桂花糖藕|甜咸平衡|混合食材(蔬菜+主食)|蒸/炖
+浙菜|宁波腐乳肉|甜咸平衡|肉类(猪肉)|蒸/炖
+浙菜|湖州馄饨|咸鲜本味|混合食材(主食+肉类)|煮
+浙菜|台州麦虾|咸鲜本味|混合食材(主食+蔬菜+肉类)|煮
+浙菜|金华酥饼|咸鲜本味|主食(面食)|烤
+浙菜|衢州烤饼|咸鲜本味|混合食材(主食+肉类)|烤
+浙菜|杭州葱包桧|咸鲜本味|主食(面食)|煎
+浙菜|绍兴臭豆腐|咸鲜本味|素食(豆制品)|炸
+浙菜|余姚杨梅甜品|甜咸平衡(甜为主)|主食/小吃(甜品)|凉拌
+浙菜|嵊州小笼包|咸鲜本味|混合食材(主食+肉类)|蒸
+浙菜|临海麦虾|咸鲜本味|混合食材(主食+蔬菜)|煮
+湘菜|剁椒鱼头|麻辣鲜香|海鲜/河鲜|蒸
+湘菜|辣椒炒肉|麻辣鲜香|肉类(猪肉)|炒
+湘菜|毛氏红烧肉|甜咸平衡|肉类(猪肉)|炖
+湘菜|湘西土匪鸡|麻辣鲜香|肉类(鸡肉)|炒/炖
+湘菜|永州血鸭|麻辣鲜香|肉类(鸭肉)|炒
+湘菜|腊味合蒸|咸鲜本味|肉类(多品种腊肉)|蒸
+湘菜|东安子鸡|酸辣开胃|肉类(鸡肉)|炒/炖
+湘菜|小炒黄牛肉|麻辣鲜香|肉类(牛肉)|炒
+湘菜|外婆菜炒鸡蛋|咸鲜本味|混合食材(蔬菜+蛋类)|炒
+湘菜|酸豆角炒肉末|酸辣开胃|混合食材(蔬菜+肉类)|炒
+湘菜|腊肉炒烟笋|咸鲜本味|混合食材(肉类+蔬菜)|炒
+湘菜|香辣小鱼干|麻辣鲜香|海鲜/河鲜|炒/炸
+湘菜|火宫殿臭豆腐|咸鲜本味|素食(豆制品)|炸
+湘菜|糖油粑粑|甜咸平衡(甜为主)|主食(糯米)|炸
+湘菜|湖南米粉|麻辣鲜香|主食(米制品)|煮+主食
+湘菜|衡阳鱼粉|麻辣鲜香|混合食材(主食+海鲜)|煮+主食
+湘菜|常德牛肉粉|麻辣鲜香|混合食材(主食+肉类)|煮+主食
+湘菜|腊猪蹄火锅|咸鲜本味|肉类(猪肉)|煮/炖
+湘菜|剁椒蒸排骨|麻辣鲜香|肉类(猪肉)|蒸
+湘菜|紫苏炒田螺|麻辣鲜香|海鲜/河鲜|炒
+湘菜|口味虾|麻辣鲜香|海鲜/河鲜|炒
+湘菜|口味蛇|麻辣鲜香|肉类(蛇肉)|炒
+湘菜|腊肉炖萝卜干|咸鲜本味|混合食材(肉类+蔬菜)|炖
+湘菜|猪血丸子炒腊肉|咸鲜本味|混合食材(豆制品+肉类)|炒
+湘菜|香干回锅肉|麻辣鲜香|混合食材(豆制品+肉类)|炒
+湘菜|酸辣鸡杂|酸辣开胃|肉类(鸡杂)|炒
+湘菜|孜然牛肉|复合风味(孜然+麻辣)|肉类(牛肉)|炒
+湘菜|小炒仔鸡|麻辣鲜香|肉类(鸡肉)|炒
+湘菜|擂辣椒皮蛋|麻辣鲜香|混合食材(蔬菜+蛋类)|凉拌
+湘菜|姜辣鸡爪|麻辣鲜香|肉类(鸡肉)|卤制+炒
+湘菜|香辣跳跳蛙|麻辣鲜香|肉类(蛙肉)|炒/炖
+湘菜|长沙米粉|麻辣鲜香|主食(米制品)|煮+主食
+湘菜|邵阳米粉|麻辣鲜香|主食(米制品)|煮+主食
+徽菜|臭鳜鱼|咸鲜本味|海鲜/河鲜|腌+煎/炖
+徽菜|毛豆腐|咸鲜本味|素食(豆制品)|发酵+煎/炸
+徽菜|火腿炖甲鱼|咸鲜本味|混合食材(肉类+海鲜)|炖
+徽菜|徽州一品锅|咸鲜本味|混合食材|炖
+徽菜|黄山炖鸽|咸鲜本味|肉类(禽肉)|炖
+徽菜|胡适一品锅|咸鲜本味|混合食材|炖
+徽菜|问政山笋|咸鲜本味|素食(蔬菜)|炒/炖
+徽菜|绩溪炒粉丝|咸鲜本味|素食(蔬菜)|炒
+徽菜|旌德大饼|咸鲜本味|主食(面食)|烤/煎
+徽菜|黄山毛峰茶焖鸡|复合风味(茶香+咸鲜)|肉类(鸡肉)|炖
+徽菜|徽州酥饼|甜咸平衡|主食/小吃(糕点)|烤
+徽菜|黟县腊八豆腐|咸鲜本味|素食(豆制品)|腌制+风干
+徽菜|休宁松萝茶熏肉|复合风味(茶香+熏香)|肉类(猪肉)|熏+卤制
+徽菜|歙县毛豆腐|咸鲜本味|素食(豆制品)|发酵+煎
+徽菜|祁门红茶炖排骨|复合风味(茶香+咸鲜)|肉类(猪肉)|炖
+徽菜|徽州炒面|咸鲜本味|主食(面食)|炒
+徽菜|屯溪烧饼|咸鲜本味|主食(面食)|烤
+徽菜|徽州蒸饺|咸鲜本味|混合食材(主食+肉类)|蒸
+徽菜|绩溪挞踝|咸鲜本味|混合食材(主食+蔬菜)|煎
+徽菜|徽州麻饼|甜咸平衡|主食/小吃(糕点)|烤
+徽菜|黄山蕨菜炒腊肉|咸鲜本味|混合食材(肉类+蔬菜)|炒
+徽菜|徽州石耳炖鸡|咸鲜本味|混合食材(肉类+蔬菜)|炖
+徽菜|徽州香菇板栗鸡|咸鲜本味|混合食材(肉类+蔬菜+坚果)|炖
+徽菜|徽州笋干烧肉|咸鲜本味|混合食材(肉类+蔬菜)|炖
+徽菜|徽州腊味饭|咸鲜本味|混合食材(主食+肉类)|蒸
+徽菜|徽州绿豆糕|甜咸平衡(甜为主)|主食/小吃(糕点)|蒸
+徽菜|徽州桃酥|甜咸平衡(甜为主)|主食/小吃(糕点)|烤
+徽菜|徽州馄饨|咸鲜本味|混合食材(主食+肉类)|煮
+徽菜|徽州炒米|咸鲜本味|主食(米制品)|炒
+徽菜|太平猴魁茶熏鸭|复合风味(茶香+熏香)|肉类(鸭肉)|熏+卤制
+徽菜|安庆炒米糖|甜咸平衡(甜为主)|主食/小吃(米制品)|炒+熬糖
+徽菜|六安酱鸭|酱香浓郁|肉类(鸭肉)|卤制
+徽菜|亳州牛肉馍|咸鲜本味|混合食材(主食+肉类)|煎
+徽菜|池州小粑|咸鲜本味|混合食材(主食+蔬菜)|煎
+京菜|北京烤鸭|咸鲜本味|肉类(鸭肉)|烤
+京菜|炸酱面|酱香浓郁|主食(面食)|煮+凉拌
+京菜|驴打滚|甜咸平衡(甜为主)|主食(糯米)|主食/小吃
+京菜|豌豆黄|甜咸平衡(甜为主)|主食/小吃(糕点)|蒸
+京菜|涮羊肉|咸鲜本味|肉类(羊肉)|煮/炖
+京菜|爆肚|咸鲜本味|肉类(牛肚)|煮+凉拌
+京菜|卤煮火烧|酱香浓郁|混合食材(主食+肉类)|煮/卤制
+京菜|艾窝窝|甜咸平衡(甜为主)|主食(糯米)|蒸
+京菜|糖火烧|甜咸平衡(甜为主)|主食(面食)|烤
+京菜|门钉肉饼|咸鲜本味|混合食材(主食+肉类)|煎
+京菜|炒肝|酱香浓郁|肉类(猪杂)|煮/炖
+京菜|糖耳朵|甜咸平衡(甜为主)|主食(面食)|炸+熬糖
+京菜|面茶|咸鲜本味|主食(米制品)|煮
+京菜|焦圈|咸鲜本味|主食(面食)|炸
+京菜|豆汁儿|复合风味(酸馊)|主食(豆制品)|发酵+煮
+京菜|卤煮小肠|酱香浓郁|肉类(猪杂)|煮/卤制
+京菜|北京烤肉|咸鲜本味|肉类(牛肉/羊肉)|烤
+京菜|醋溜木须|复合风味(甜酸)|混合食材(肉类+蛋类)|炒
+京菜|京酱肉丝|酱香浓郁|肉类(猪肉)|炒
+京菜|糟溜三白|复合风味(糟香+咸鲜)|混合食材(肉类+海鲜)|炒
+京菜|红烧牛尾|咸鲜本味|肉类(牛肉)|炖
+京菜|清炖羊肉|咸鲜本味|肉类(羊肉)|炖
+京菜|北京果脯|甜咸平衡(甜为主)|主食/小吃(果制品)|腌制+熬糖
+京菜|冰糖葫芦|甜咸平衡(甜为主)|主食/小吃(果制品)|串+熬糖
+京菜|杏仁豆腐|甜咸平衡(甜为主)|主食/小吃(甜品)|蒸+冷藏
+京菜|宫廷奶酪|甜咸平衡(甜为主)|主食/小吃(奶制品)|蒸
+京菜|芸豆卷|甜咸平衡(甜为主)|主食(豆类)|蒸
+京菜|萨其马|甜咸平衡(甜为主)|主食(面食)|炸+熬糖
+京菜|奶油炸糕|甜咸平衡(甜为主)|主食(面食)|蒸+炸
+京菜|京东肉饼|咸鲜本味|混合食材(主食+肉类)|炸
+京菜|北京炒饼|咸鲜本味|主食(面食)|煎
+京菜|芥末墩儿|复合风味(芥末辣+咸鲜)|素食(蔬菜)|炒
+京菜|麻豆腐|复合风味(酸咸)|素食(豆制品)|凉拌
+京菜|糖卷果|甜咸平衡(甜为主)|混合食材(蔬菜+主食)|炒
+京菜|茯苓夹饼|甜咸平衡(甜为主)|主食/小吃(糕点)|压模+烘干
+沪菜|红烧肉|甜咸平衡|肉类(猪肉)|炖
+沪菜|糖醋小排|复合风味(甜酸)|肉类(猪肉)|炖+炒
+沪菜|响油鳝糊|甜咸平衡|海鲜/河鲜|炒
+沪菜|生煎包|咸鲜本味|混合食材(主食+肉类)|煎
+沪菜|蟹壳黄|咸鲜本味|主食(面食)|烤
+沪菜|南翔小笼包|咸鲜本味|混合食材(主食+肉类)|蒸
+沪菜|上海熏鱼|甜咸平衡|海鲜/河鲜|炸+卤制
+沪菜|油爆虾|甜咸平衡|海鲜/河鲜|炒/炸
+沪菜|糟三样|复合风味(糟香+咸鲜)|混合食材(肉类+海鲜)|卤制
+沪菜|红烧划水|甜咸平衡|海鲜/河鲜|炖+炒
+沪菜|白斩鸡|咸鲜本味|肉类(鸡肉)|煮/炖
+沪菜|上海冷面|咸鲜本味|主食(面食)|煮+凉拌
+沪菜|葱油拌面|酱香浓郁|主食(面食)|煮+凉拌
+沪菜|荠菜馄饨|咸鲜本味|混合食材(主食+蔬菜+肉类)|煮
+沪菜|鲜肉月饼|咸鲜本味|混合食材(主食+肉类)|烤
+沪菜|梨膏糖|甜咸平衡(甜为主)|主食/小吃(糕点)|熬制
+沪菜|桂花酒酿圆子|甜咸平衡|主食(糯米)|煮
+沪菜|上海汤面|咸鲜本味|主食(面食)|煮+炖
+沪菜|酱鸭|酱香浓郁|肉类(鸭肉)|卤制
+沪菜|烤麸|酱香浓郁|素食(豆制品)|炒/卤制
+沪菜|百叶结烧肉|甜咸平衡|混合食材(豆制品+肉类)|炖
+沪菜|罗汉斋|咸鲜本味|素食(蔬菜+豆制品)|炖
+沪菜|四喜烤麸|酱香浓郁|素食(豆制品+蔬菜)|炒
+沪菜|清蒸鲈鱼|咸鲜本味|海鲜/河鲜|蒸
+沪菜|蒜蓉粉丝蒸扇贝|咸鲜本味|海鲜/河鲜|蒸
+沪菜|上海粢饭|咸鲜本味|混合食材(主食+肉类)|捏制
+沪菜|油条|咸鲜本味|主食(面食)|炸
+沪菜|豆腐花|咸鲜本味|素食(豆制品)|煮
+沪菜|海棠糕|甜咸平衡(甜为主)|主食/小吃(糕点)|烤
+沪菜|梅花糕|甜咸平衡(甜为主)|主食/小吃(糕点)|烤
+沪菜|双酿团|甜咸平衡(甜为主)|主食(糯米)|蒸
+沪菜|条头糕|甜咸平衡(甜为主)|主食(糯米)|蒸
+沪菜|高桥松饼|甜咸平衡(甜为主)|主食/小吃(糕点)|烤
+沪菜|崇明糕|甜咸平衡|主食(米制品)|蒸
+沪菜|油墩子|咸鲜本味|混合食材(主食+蔬菜)|炸
+东北菜|锅包肉|复合风味(甜酸)|肉类(猪肉)|炸+炒
+东北菜|地三鲜|咸鲜本味|素食(蔬菜)|炒
+东北菜|猪肉炖粉条|咸鲜本味|混合食材(肉类+主食+蔬菜)|炖
+东北菜|小鸡炖蘑菇|咸鲜本味|混合食材(肉类+蔬菜)|炖
+东北菜|酸菜白肉血肠|咸鲜本味|混合食材(肉类+蔬菜+主食)|炖
+东北菜|溜肉段|咸鲜本味|肉类(猪肉)|炸+炒
+东北菜|红烧排骨|咸鲜本味|肉类(猪肉)|炖
+东北菜|酱大骨|酱香浓郁|肉类(猪肉)|卤制+炖
+东北菜|东北乱炖|咸鲜本味|混合食材|炖
+东北菜|拔丝地瓜|复合风味(甜)|素食(蔬菜)|炸+熬糖
+东北菜|拔丝苹果|复合风味(甜)|主食/小吃(水果)|炸+熬糖
+东北菜|酸菜饺子|咸鲜本味|混合食材(主食+蔬菜+肉类)|煮
+东北菜|东北烤串|复合风味(孜然+咸鲜)|混合食材|烤
+东北菜|烤冷面|咸鲜本味|混合食材(主食+蛋类)|烤
+东北菜|朝鲜冷面|酸辣开胃|混合食材(主食+蔬菜+肉类)|煮+凉拌
+东北菜|东北大拉皮|咸鲜本味|混合食材(主食+蔬菜+肉类)|凉拌
+东北菜|拍黄瓜|酸辣开胃|素食(蔬菜)|凉拌
+东北菜|酱茄子|酱香浓郁|素食(蔬菜)|炖
+东北菜|烧茄子|咸鲜本味|素食(蔬菜)|炒
+东北菜|菜炒合|咸鲜本味|混合食材(蔬菜+蛋类)|炒
+东北菜|葱爆鸡蛋|咸鲜本味|混合食材(蔬菜+蛋类)|炒
+东北菜|炖豆角|咸鲜本味|素食(蔬菜)|炖
+东北菜|杀猪菜|咸鲜本味|混合食材(肉类+蔬菜)|炖
+东北菜|东北炸茄盒|咸鲜本味|混合食材(蔬菜+肉类)|炸
+东北菜|孜然羊肉|复合风味(孜然+咸鲜)|肉类(羊肉)|炒
+东北菜|酸菜炖排骨|咸鲜本味|混合食材(肉类+蔬菜)|炖
+东北菜|玉米烙|甜咸平衡(甜为主)|主食(杂粮)|煎
+东北菜|东北大碴子粥|咸鲜本味|主食(杂粮)|煮
+东北菜|锅烙|咸鲜本味|混合食材(主食+肉类)|煎
+东北菜|韭菜盒子|咸鲜本味|混合食材(主食+蔬菜+肉类)|煎
+东北菜|东北拌菜|酸辣开胃|混合食材(蔬菜+豆制品)|凉拌
+东北菜|溜肝尖|咸鲜本味|肉类(猪肝)|炒
+东北菜|酱猪蹄|酱香浓郁|肉类(猪肉)|卤制+炖
+东北菜|东北酸菜锅|咸鲜本味|混合食材|煮/炖
+东北菜|粘豆包|甜咸平衡(甜为主)|主食(糯米)|蒸
+鄂菜|清蒸武昌鱼|咸鲜本味|海鲜/河鲜|蒸
+鄂菜|热干面|酱香浓郁|主食(面食)|煮+凉拌
+鄂菜|排骨藕汤|咸鲜本味|混合食材(肉类+蔬菜)|炖
+鄂菜|沔阳三蒸|咸鲜本味|混合食材(肉类+蔬菜+主食)|蒸
+鄂菜|武汉豆皮|咸鲜本味|混合食材(主食+蛋类+肉类)|煎
+鄂菜|襄阳牛肉面|麻辣鲜香|混合食材(主食+肉类)|煮+主食
+鄂菜|宜昌凉虾|甜咸平衡(甜为主)|主食(米制品)|煮
+鄂菜|孝感麻糖|甜咸平衡(甜为主)|主食/小吃(糕点)|熬制+压模
+鄂菜|黄石港饼|甜咸平衡|主食/小吃(糕点)|烤
+鄂菜|黄冈东坡饼|甜咸平衡(甜为主)|主食(面食)|炸+烤
+鄂菜|咸宁桂花糕|甜咸平衡(甜为主)|主食/小吃(糕点)|蒸
+鄂菜|荆州鱼糕|咸鲜本味|混合食材(海鲜+肉类)|蒸
+鄂菜|潜江小龙虾|麻辣鲜香|海鲜/河鲜|炒
+鄂菜|恩施土家腊肉|咸鲜本味|肉类(猪肉)|腌制+熏制
+鄂菜|十堰三合汤|麻辣鲜香|混合食材(肉类+主食+蔬菜)|煮
+鄂菜|荆门米茶|清淡素雅|主食(米制品)|煮
+鄂菜|随州泡泡青炒腊肉|咸鲜本味|混合食材(肉类+蔬菜)|炒
+鄂菜|鄂州武昌鱼|咸鲜本味|海鲜/河鲜|蒸/煮
+鄂菜|天门黄潭米粉|咸鲜本味|主食(米制品)|煮+主食
+鄂菜|仙桃毛嘴卤鸡|酱香浓郁|肉类(鸡肉)|卤制
+鄂菜|洪湖野鸭火锅|咸鲜本味|肉类(禽肉)|煮/炖
+鄂菜|监利团子|咸鲜本味|混合食材(主食+肉类+蔬菜)|蒸
+鄂菜|公安牛肉火锅|麻辣鲜香|肉类(牛肉)|煮/炖
+鄂菜|枝江大曲焖鸡|复合风味(酒香+咸鲜)|肉类(鸡肉)|炖
+鄂菜|神农架野生菌炖鸡|咸鲜本味|混合食材(肉类+蔬菜)|炖
+鄂菜|孝感米酒|甜咸平衡|主食(米制品)|发酵+煮
+鄂菜|武汉糊汤粉|咸鲜本味|主食(米制品)|煮+炖
+鄂菜|襄阳黄酒|甜咸平衡|主食/小吃(酒类)|发酵
+鄂菜|黄石松花蛋|咸鲜本味|蛋类|腌制
+鄂菜|黄冈鱼面|咸鲜本味|混合食材(主食+肉类)|煮
+鄂菜|咸宁野藕炖排骨|咸鲜本味|混合食材(肉类+蔬菜)|炖
+鄂菜|荆州公安锅盔|咸鲜本味|主食(面食)|烤
+鄂菜|潜江油焖大虾|麻辣鲜香|海鲜/河鲜|焖+炒
+西北菜|羊肉泡馍|咸鲜本味|混合食材(主食+肉类)|煮+炖
+西北菜|肉夹馍|咸鲜本味|混合食材(主食+肉类)|烤+卤制
+西北菜|凉皮|酸辣开胃|主食(米制品/面食)|蒸+凉拌
+西北菜|兰州拉面|咸鲜本味|主食(面食)|煮+主食
+西北菜|大盘鸡|麻辣鲜香|混合食材(肉类+蔬菜+主食)|炖+炒
+西北菜|biangbiang面|麻辣鲜香|主食(面食)|煮+炒
+西北菜|油泼面|麻辣鲜香|主食(面食)|煮+凉拌
+西北菜|臊子面|酸辣开胃|混合食材(主食+肉类+蔬菜)|煮
+西北菜|甑糕|甜咸平衡(甜为主)|主食(糯米+杂粮)|蒸
+西北菜|镜糕|甜咸平衡(甜为主)|主食(米制品)|蒸
+西北菜|黄桂柿子饼|甜咸平衡(甜为主)|主食/小吃(糕点)|炸
+西北菜|葫芦头泡馍|咸鲜本味|混合食材(主食+肉类)|煮+炖
+西北菜|陕西扯面|咸鲜本味|主食(面食)|煮+炒
+西北菜|杨凌蘸水面|咸鲜本味|主食(面食)|煮+凉拌
+西北菜|户县软面|咸鲜本味|主食(面食)|煮+炒
+西北菜|陕北羊肉面|咸鲜本味|混合食材(主食+肉类)|煮+炖
+西北菜|安康蒸面|酸辣开胃|主食(米制品)|蒸+凉拌
+西北菜|宝鸡擀面皮|酸辣开胃|主食(面食)|蒸+凉拌
+西北菜|潼关肉夹馍|咸鲜本味|混合食材(主食+肉类)|烤+卤制
+西北菜|手抓羊肉|咸鲜本味|肉类(羊肉)|煮/炖
+西北菜|黄焖羊肉|咸鲜本味|肉类(羊肉)|炖
+西北菜|酿皮子|酸辣开胃|主食(米制品)|蒸+凉拌
+西北菜|浆水面|酸辣开胃|主食(面食)|煮+凉拌
+西北菜|炒面片|咸鲜本味|主食(面食)|炒
+西北菜|灰豆子|甜咸平衡(甜为主)|主食(杂粮)|煮
+西北菜|甜酷子|甜咸平衡(甜为主)|主食(杂粮)|发酵
+西北菜|武威面皮子|酸辣开胃|主食(面食)|蒸+凉拌
+西北菜|张掖臊面|酸辣开胃|主食(面食)|煮+炖
+西北菜|烤羊肉串|复合风味(孜然+咸鲜)|肉类(羊肉)|烤
+西北菜|手抓饭|甜咸平衡|混合食材(主食+肉类+蔬菜)|煮
+西北菜|烤包子|咸鲜本味|混合食材(主食+肉类)|烤
+西北菜|馕包肉|咸鲜本味|混合食材(主食+肉类)|烤+炖
+西北菜|新疆炒米粉|麻辣鲜香|主食(米制品)|炒
+西北菜|拉条子|咸鲜本味|主食(面食)|煮+炒
+西北菜|缸子肉|咸鲜本味|肉类(羊肉)|煮/炖
+西北菜|烤全羊|咸鲜本味|肉类(羊肉)|烤
+西北菜|羊杂汤|咸鲜本味|肉类(羊杂)|煮/炖
+西北菜|宁夏手抓羊肉|咸鲜本味|肉类(羊肉)|煮/炖
+西北菜|羊杂碎|咸鲜本味|肉类(羊杂)|煮/炖
+西北菜|中卫蒿子面|咸鲜本味|主食(面食)|煮+炖
+西北菜|吴忠早茶|咸鲜本味+甜咸平衡|混合食材|煮/蒸/烤
+西北菜|青海尔面片|咸鲜本味|主食(面食)|煮+炒
+西北菜|羊肠面|咸鲜本味|混合食材(主食+肉类)|煮+卤制
+西北菜|青海土火锅|咸鲜本味|混合食材|煮/炖
+西北菜|湟源陈醋拌面|酸辣开胃|主食(面食)|煮+凉拌
+日韩料理|寿司|咸鲜本味|混合食材(主食+海鲜)|蒸+捏制
+日韩料理|刺身|咸鲜本味|海鲜/河鲜|生食+凉拌
+日韩料理|天妇罗|咸鲜本味|混合食材(海鲜+蔬菜)|炸
+日韩料理|拉面|咸鲜本味|混合食材(主食+肉类+蔬菜)|煮
+日韩料理|抹茶甜品|甜咸平衡(甜为主)|主食/小吃(甜品)|蒸/烤
+日韩料理|寿喜烧|甜咸平衡|混合食材(肉类+蔬菜+主食)|煮/炖
+`;
+
+        let currentUserProfile = null;
+
+        // Pinyin Helper (Simplified)
+        const SimplePinyin = {
+            // Simplified dictionary for common characters in the menu
+            // This is a minimal map for the demo. In production, use a library like 'pinyin-pro'.
+            "川": "c", "菜": "c", "火": "h", "锅": "g", "麻": "m", "婆": "p", "豆": "d", "腐": "f",
+            "水": "s", "煮": "z", "鱼": "y", "回": "h", "肉": "r", "香": "x", "丝": "s",
+            "夫": "f", "妻": "q", "肺": "f", "片": "p", "宫": "g", "保": "b", "鸡": "j", "丁": "d",
+            "牛": "n", "冷": "l", "吃": "c", "兔": "t", "自": "z", "贡": "g", "担": "d", "面": "m",
+            "龙": "l", "抄": "c", "手": "s", "钟": "z", "饺": "j", "赖": "l", "汤": "t", "圆": "y",
+            "茄": "q", "子": "z", "虾": "x", "球": "q", "头": "t", "蟹": "x", "酸": "s",
+            "毛": "m", "血": "x", "旺": "w", "蒜": "s", "泥": "n", "白": "b", "樟": "z", "茶": "c", "鸭": "y",
+            "陈": "c", "皮": "p", "干": "g", "煸": "b", "四": "s", "季": "j", "辣": "l",
+            "花": "h", "椒": "j", "小": "x", "烤": "k", "脑": "n", "冒": "m", "串": "c", "钵": "b",
+            "粤": "y", "烧": "s", "鹅": "e", "清": "q", "蒸": "z", "云": "y", "吞": "t",
+            "叉": "c", "切": "q", "灼": "z", "蓉": "r", "粉": "f", "扇": "s", "贝": "b", "炒": "c", "河": "h",
+            "包": "b", "蛋": "d", "挞": "t", "肠": "c", "姜": "j", "撞": "z", "奶": "n", "双": "s",
+            "杨": "y", "枝": "z", "甘": "g", "露": "l", "腊": "l", "拼": "p", "盘": "p", "盐": "y", "焗": "j",
+            "豉": "c", "油": "y", "冬": "d", "瓜": "g", "薏": "y", "米": "m", "老": "l",
+            "沙": "s", "柱": "z", "侯": "h", "梅": "m", "扣": "k", "广": "g", "式": "s", "靓": "l",
+            "皇": "h", "卖": "m", "糯": "n", "萝": "l", "卜": "b", "糕": "g", "马": "m", "蹄": "t",
+            "及": "j", "第": "d", "粥": "z", "艇": "t", "仔": "z",
+            "鲁": "l", "九": "j", "转": "z", "大": "d", "葱": "c", "海": "h", "参": "s", "焖": "m",
+            "喜": "x", "丸": "w", "德": "d", "州": "z", "扒": "p", "糖": "t", "醋": "c", "鲤": "l",
+            "糟": "z", "溜": "l", "爆": "b", "羊": "y", "炸": "z", "蛎": "l", "黄": "h", "加": "j", "吉": "j",
+            "红": "h", "螺": "l", "原": "y", "壳": "k", "鲍": "b", "双": "s", "脆": "c", "燕": "y", "窝": "w",
+            "蒲": "p", "乌": "w", "腰": "y", "酱": "j", "里": "l", "脊": "j", "带": "d",
+            "博": "b", "山": "s", "酥": "s", "济": "j", "南": "n", "把": "b", "青": "q", "岛": "d", "贴": "t",
+            "卤": "l", "鲅": "b", "蛤": "g", "梭": "s", "排": "p", "骨": "g", "炖": "d",
+            "苏": "s", "松": "s", "鼠": "s", "桂": "g", "扬": "y", "饭": "f", "三": "s", "套": "t",
+            "锡": "x", "板": "b", "镇": "z", "江": "j", "肴": "y", "银": "y", "高": "g", "邮": "y", "咸": "x",
+            "淮": "h", "安": "a", "软": "r", "兜": "d", "长": "c", "盖": "g", "熟": "s", "叫": "j",
+            "京": "j", "血": "x", "水": "s", "晶": "j", "文": "w", "思": "s", "拆": "c", "烩": "h",
+            "霸": "b", "王": "w", "别": "b", "姬": "j", "梁": "l", "溪": "x", "膳": "s", "藕": "o",
+            "酒": "j", "酿": "n", "太": "t", "湖": "h", "羹": "g", "常": "c", "麻": "m",
+            "通": "t", "跳": "t", "泰": "t", "干": "g", "城": "c", "连": "l", "云": "y", "港": "g",
+            "宿": "s", "迁": "q", "狗": "g", "猪": "z",
+            "闽": "m", "佛": "f", "跳": "t", "墙": "q", "荔": "l", "枝": "z", "福": "f", "土": "t", "笋": "s", "冻": "d",
+            "醉": "z", "鲟": "x", "厦": "x", "门": "m", "泉": "q", "粽": "z", "鼎": "d",
+            "竹": "z", "蛏": "c", "五": "w", "母": "m", "同": "t", "封": "f", "线": "x", "糊": "h", "燕": "y",
+            "宁": "n", "龙": "l", "岩": "y", "八": "b", "明": "m", "熏": "x", "漳": "z",
+            "平": "p", "和": "h", "琯": "g", "溪": "x", "蜜": "m", "柚": "y", "兴": "x", "化": "h",
+            "永": "y", "叉": "c", "果": "g", "惠": "h", "卷": "j", "东": "d", "管": "g", "浦": "p",
+            "浙": "z", "西": "x", "井": "j", "仁": "r", "坡": "p", "波": "b", "宋": "s", "嫂": "s",
+            "莼": "c", "杭": "h", "绍": "s", "嘉": "j", "千": "q", "张": "z", "温": "w", "台": "t",
+            "阳": "y", "沃": "w", "康": "k", "麦": "m", "饼": "b", "衢": "q", "掌": "z",
+            "片": "p", "川": "c", "年": "n", "舟": "z", "丽": "l", "灯": "d", "盏": "z",
+            "焖": "m", "腐": "f", "乳": "r", "馄": "h", "饨": "t", "酥": "s", "葱": "c", "桧": "g", "臭": "c",
+            "余": "y", "姚": "y", "嵊": "s", "笼": "l", "临": "l",
+            "湘": "x", "剁": "d", "辣": "l", "毛": "m", "氏": "s", "匪": "f", "永": "y", "合": "h",
+            "安": "a", "外": "w", "婆": "p", "烟": "y", "宫": "g", "殿": "d", "粑": "b",
+            "衡": "h", "蹄": "t", "紫": "z", "苏": "s", "口": "k", "味": "w", "蛇": "s",
+            "杂": "z", "孜": "z", "然": "r", "擂": "l", "跳": "t", "蛙": "w", "沙": "s", "邵": "s",
+            "徽": "h", "鳜": "g", "一": "y", "品": "p", "鸽": "g", "适": "s", "政": "z", "绩": "j",
+            "旌": "j", "峰": "f", "黟": "y", "县": "x", "休": "x", "宁": "n", "松": "s", "萝": "l",
+            "歙": "s", "祁": "q", "屯": "t", "挞": "t", "踝": "h", "蕨": "j", "石": "s", "耳": "e",
+            "菇": "g", "栗": "l", "绿": "l", "桃": "t", "魁": "k", "庆": "q", "六": "l", "亳": "b", "池": "c",
+            "京": "j", "北": "b", "烤": "k", "炸": "z", "驴": "l", "打": "d", "滚": "g", "豌": "w",
+            "涮": "s", "爆": "b", "肚": "d", "卤": "l", "艾": "a", "窝": "w", "钉": "d",
+            "肝": "g", "朵": "d", "圈": "q", "汁": "z", "儿": "e", "木": "m", "须": "x",
+            "尾": "w", "果": "g", "脯": "f", "冰": "b", "葫": "h", "芦": "l", "杏": "x", "仁": "r",
+            "廷": "t", "酪": "l", "芸": "y", "萨": "s", "其": "q", "马": "m", "奶": "n",
+            "芥": "j", "末": "m", "墩": "d", "苓": "l", "夹": "j",
+            "沪": "h", "排": "p", "响": "x", "鳝": "s", "糊": "h", "生": "s", "煎": "j", "壳": "k",
+            "南": "n", "翔": "x", "熏": "x", "划": "h", "斩": "z", "拌": "b", "荠": "j",
+            "月": "y", "梨": "l", "膏": "g", "桂": "g", "粢": "z", "条": "t", "豆": "d", "花": "h",
+            "棠": "t", "梅": "m", "双": "s", "酿": "n", "团": "t", "桥": "q", "松": "s", "崇": "c", "明": "m", "墩": "d",
+            "东": "d", "北": "b", "锅": "g", "地": "d", "三": "s", "鲜": "x", "粉": "f", "菇": "g",
+            "血": "x", "溜": "l", "段": "d", "大": "d", "乱": "l", "拔": "b", "瓜": "g", "苹": "p",
+            "冷": "l", "朝": "c", "拉": "l", "拍": "p", "菜": "c", "合": "h", "杀": "s",
+            "盒": "h", "粘": "n",
+            "鄂": "e", "昌": "c", "热": "r", "排": "p", "藕": "o", "沔": "m", "汉": "h",
+            "襄": "x", "宜": "y", "孝": "x", "感": "g", "石": "s", "冈": "g", "宁": "n", "荆": "j",
+            "潜": "q", "恩": "e", "施": "s", "堰": "y", "随": "s", "泡": "p", "天": "t", "潭": "t",
+            "仙": "x", "桃": "t", "嘴": "z", "洪": "h", "湖": "h", "野": "y", "监": "j", "利": "l",
+            "公": "g", "安": "a", "枝": "z", "曲": "q", "神": "s", "农": "n", "架": "j", "菌": "j",
+            "西": "x", "馍": "m", "夹": "j", "凉": "l", "兰": "l", "盘": "p", "biang": "b",
+            "泼": "p", "臊": "s", "甑": "z", "镜": "j", "柿": "s", "葫": "h", "扯": "c", "凌": "l",
+            "蘸": "z", "户": "h", "软": "r", "陕": "s", "蒸": "z", "擀": "g", "潼": "t", "关": "g",
+            "抓": "z", "焖": "m", "酿": "n", "浆": "j", "炒": "c", "灰": "h", "甜": "t", "酷": "k",
+            "武": "w", "威": "w", "张": "z", "掖": "y", "抓": "z", "馕": "n", "疆": "j",
+            "条": "t", "缸": "g", "全": "q", "杂": "z", "碎": "s", "卫": "w", "蒿": "h", "忠": "z",
+            "尔": "e", "肠": "c", "湟": "h", "源": "y", "陈": "c",
+            "日": "r", "韩": "h", "寿": "s", "司": "s", "刺": "c", "身": "s", "天": "t", "妇": "f", "罗": "l",
+            "抹": "m", "茶": "c", "喜": "x"
+        };
+
+        const BehaviorBuffer = {
+            buffer: [],
+            track: function (actionType, dishName, extraData = {}) {
+                const dishInfo = findDishByName(dishName);
+
+                const payload = {
+                    dish: dishName,
+                    price: dishInfo ? dishInfo.price : 0,
+                    tags: dishInfo ? [dishInfo.tag, dishInfo.flavor, dishInfo.ingredient] : [],
+                    ...extraData,
+                    timestamp: Date.now()
+                };
+
+                if (actionType === 'dwell') {
+                    CHANNEL.postMessage({ type: 'ACTION_DWELL', payload });
+                } else if (actionType === 'like') {
+                    CHANNEL.postMessage({ type: 'ACTION_LIKE', payload });
+                } else if (actionType === 'review') {
+                    CHANNEL.postMessage({ type: 'ACTION_REVIEW', payload });
+                }
+            }
+        };
+
+        // 状态管理
+        let detailViewStartTime = 0;
+        let currentDetailDish = null;
+        let radarChart;
+        let likedDishes = JSON.parse(localStorage.getItem('likedDishes') || '[]');
+        let dislikedDishes = JSON.parse(localStorage.getItem('dislikedDishes') || '[]');
+        // 存储结构: { dishName: [ {user: "我", rating: 5, content: "好", time: "..."} ] }
+        const reviews = JSON.parse(localStorage.getItem('dishReviews') || '{}');
+        let dislikeMenuContext = { dishName: null, tag: null, card: null };
+        let allDishesData = {};
+        let sortedRecommendations = [];
+        let displayedDishesCount = 48;
+        let isSliderBound = false;
+        let dislikeCounts = {};
+        let currentWeights = {};
+
+        function parseDishData() {
+            const lines = RAW_DISH_DATA.trim().split('\n');
+            const parsedData = {};
+
+            lines.forEach(line => {
+                if (!line) return;
+                const parts = line.split('|');
+                if (parts.length < 5) return;
+
+                const cuisine = parts[0];
+                const name = parts[1];
+                const flavor = parts[2];
+                const ingredient = parts[3];
+                const technique = parts[4];
+
+                // Generate Pinyin Initials for search
+                let pinyin = "";
+                for (let char of name) {
+                    pinyin += SimplePinyin[char] || char; // Fallback to char if not in map
+                }
+
+                if (!parsedData[cuisine]) parsedData[cuisine] = [];
+
+                let price = 38;
+                if (ingredient.includes('海鲜') || ingredient.includes('牛')) price = 88;
+                if (ingredient.includes('素') || ingredient.includes('面')) price = 22;
+                if (name.includes('佛跳墙') || name.includes('鲍')) price = 288;
+
+                const score = (3.8 + Math.random() * 1.2).toFixed(1);
+
+                parsedData[cuisine].push({
+                    name, cuisine, flavor, ingredient, technique, price, score, pinyin,
+                    tag: cuisine,
+                    img: '',
+                    time: (Math.floor(Math.random() * 40) + 10) + '分钟',
+                    desc: `${cuisine}经典代表，${flavor}风味，严选${ingredient}，采用${technique}工艺精心烹制。`
+                });
+            });
+            return parsedData;
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const profileStr = localStorage.getItem('finalUserProfile');
+            if (profileStr) {
+                currentUserProfile = JSON.parse(profileStr);
+                const welcomeScreen = document.getElementById('welcome-screen');
+                if (welcomeScreen) welcomeScreen.style.display = 'none';
+                document.getElementById('mainContent').classList.remove('hidden');
+
+                if (!currentUserProfile.explicit_cards || currentUserProfile.explicit_cards.length === 0) {
+                    document.getElementById('dna-widget').classList.remove('hidden');
+                }
+            } else {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            allDishesData = parseDishData();
+            initSearch();
+            initNav();
+            initReviewSystem();
+            initContextMenu();
+            calculateInitialWeights();
+            renderRecommendations();
+
+            document.getElementById('load-more-btn').addEventListener('click', function () {
+                displayedDishesCount += 48;
+                renderRecommendationsInternal();
+            });
+
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') document.getElementById('dislike-menu').style.display = 'none';
+            });
+        });
+
+        function calculateInitialWeights() {
+            const weights = {};
+            const allCuisines = Object.keys(allDishesData);
+
+            allCuisines.forEach(tag => {
+                let score = 50;
+                if (currentUserProfile.origin && currentUserProfile.origin !== currentUserProfile.location) {
+                    const originMap = { 'Sichuan': '川菜', 'Hunan': '湘菜', 'Guangdong': '粤菜', 'North': '京菜', 'East': '苏菜' };
+                    if (originMap[currentUserProfile.origin] === tag) score += 40;
+                }
+                if (currentUserProfile.device === 'High' || currentUserProfile.job === 'Finance') {
+                    if (['粤菜', '日韩料理', '浙菜'].includes(tag)) score += 20;
+                } else if (currentUserProfile.job === 'Student') {
+                    if (['东北菜', '西北菜', '川菜'].includes(tag)) score += 25;
+                }
+                if (currentUserProfile.tags) {
+                    if (currentUserProfile.tags.includes('重口味') && ['川菜', '湘菜'].includes(tag)) score += 30;
+                    if (currentUserProfile.tags.includes('清淡') && ['粤菜', '苏菜', '浙菜'].includes(tag)) score += 30;
+                    if (currentUserProfile.tags.includes('碳水') && ['西北菜', '京菜'].includes(tag)) score += 25;
+                }
+                weights[tag] = score;
+            });
+
+            const maxScore = Math.max(...Object.values(weights));
+            Object.keys(weights).forEach(k => {
+                weights[k] = (weights[k] / maxScore) * 100;
+            });
+
+            currentWeights = weights;
+
+            const weightContainer = document.getElementById('weight-controls');
+            weightContainer.innerHTML = '';
+            Object.keys(allDishesData).forEach(tag => {
+                const div = document.createElement('div');
+                div.innerHTML = `
+                    <label class="block text-sm font-bold text-gray-700 mb-2 weight-label" data-label="${tag}">${tag} 权重：${Math.round(currentWeights[tag])}%</label>
+                    <input type="range" class="weight-slider slider-track w-full" min="0" max="100" value="${currentWeights[tag]}" data-tag="${tag}">
+                `;
+                weightContainer.appendChild(div);
+            });
+
+            if (!isSliderBound) {
+                weightContainer.addEventListener('input', function (e) {
+                    if (e.target.classList.contains('weight-slider')) {
+                        currentWeights[e.target.dataset.tag] = parseFloat(e.target.value);
+                        document.querySelector(`.weight-label[data-label="${e.target.dataset.tag}"]`).textContent = `${e.target.dataset.tag} 权重：${Math.round(e.target.value)}%`;
+                        updateRadarChart();
+                        renderRecommendations();
+                    }
+                });
+                isSliderBound = true;
+            }
+            updateRadarChart();
+        }
+
+        function initSearch() {
+            const searchInput = document.getElementById('search-input');
+            const suggestionsContainer = document.createElement('div');
+            suggestionsContainer.className = 'absolute z-50 w-full bg-white shadow-lg rounded-lg mt-1 hidden overflow-hidden border border-gray-100';
+            suggestionsContainer.style.top = '100%';
+            searchInput.parentNode.appendChild(suggestionsContainer);
+
+            searchInput.addEventListener('input', function () {
+                const term = this.value.toLowerCase().trim();
+                const matches = [];
+                if (term) {
+                    Object.values(allDishesData).flat().forEach(dish => {
+                        // Support both Name and Pinyin Search
+                        if (dish.name.includes(term) || (dish.pinyin && dish.pinyin.includes(term))) {
+                            matches.push(dish.name);
+                        }
+                    });
+                }
+
+                suggestionsContainer.innerHTML = '';
+                // Limit to 5 suggestions for aesthetics
+                if (matches.length > 0) {
+                    matches.slice(0, 5).forEach(name => {
+                        const div = document.createElement('div');
+                        div.className = 'px-4 py-3 hover:bg-orange-50 cursor-pointer text-sm text-gray-700 border-b border-gray-50 last:border-0';
+                        div.innerHTML = `<i class="fa fa-search text-gray-300 mr-2"></i>${name}`;
+                        div.onclick = () => {
+                            searchInput.value = name;
+                            suggestionsContainer.classList.add('hidden');
+                            filterDishes(name);
+                        };
+                        suggestionsContainer.appendChild(div);
+                    });
+                    suggestionsContainer.classList.remove('hidden');
+                } else {
+                    suggestionsContainer.classList.add('hidden');
+                }
+            });
+
+            document.addEventListener('click', e => {
+                if (!searchInput.contains(e.target)) suggestionsContainer.classList.add('hidden');
+            });
+        }
+
+        function filterDishes(term) {
+            switchSection('categories');
+            const allDishes = Object.values(allDishesData).flat();
+            // Filter by name or pinyin
+            const matches = allDishes.filter(d => d.name.includes(term) || (d.pinyin && d.pinyin.includes(term)));
+            const others = allDishes.filter(d => !matches.includes(d));
+            sortedRecommendations = [...matches, ...others];
+            displayedDishesCount = matches.length > 0 ? matches.length + 10 : 48;
+            renderRecommendationsInternal();
+        }
+
+        function initNav() {
+            const navLinks = document.querySelectorAll('.nav-link');
+            const savedNav = localStorage.getItem('activeNav') || '#categories';
+
+            navLinks.forEach(link => {
+                const href = link.getAttribute('href');
+                if (href === savedNav) {
+                    link.classList.remove('text-gray-600');
+                    link.classList.add('text-primary', 'bg-primary/5');
+                    switchSection(href.substring(1));
+                }
+
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    navLinks.forEach(l => {
+                        l.classList.remove('text-primary', 'bg-primary/5');
+                        l.classList.add('text-gray-600');
+                    });
+                    this.classList.remove('text-gray-600');
+                    this.classList.add('text-primary', 'bg-primary/5');
+                    const targetId = this.getAttribute('href').substring(1);
+                    localStorage.setItem('activeNav', '#' + targetId);
+                    switchSection(targetId);
+                    if (targetId === 'liked-dishes') updateLikedDishesList();
+                    if (targetId === 'disliked-dishes') updateDislikedDishesList();
+                });
+            });
+        }
+
+        function switchSection(targetId) {
+            document.querySelectorAll('#mainContent section').forEach(section => {
+                if (section.id === targetId) section.classList.remove('hidden');
+                else section.classList.add('hidden');
+            });
+        }
+
+        function startOrdering() {
+            switchSection('categories');
+            const targetLink = document.querySelector('a[href="#categories"]');
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(l => {
+                l.classList.remove('text-primary', 'bg-primary/5');
+                l.classList.add('text-gray-600');
+            });
+            targetLink.classList.remove('text-gray-600');
+            targetLink.classList.add('text-primary', 'bg-primary/5');
+            localStorage.setItem('activeNav', '#categories');
+        }
+
+        function adjustWeightsForLike(category, isAdding) {
+            if (isAdding) {
+                currentWeights[category] = Math.min(100, currentWeights[category] + 10);
+            } else {
+                currentWeights[category] = Math.max(0, currentWeights[category] - 10);
+            }
+            const slider = document.querySelector(`.weight-slider[data-tag="${category}"]`);
+            if (slider) {
+                slider.value = currentWeights[category];
+                document.querySelector(`.weight-label[data-label="${category}"]`).textContent = `${category} 权重：${Math.round(currentWeights[category])}%`;
+            }
+            updateRadarChart();
+            renderRecommendations();
+        }
+
+        function adjustWeightsBasedOnDislikes(category) {
+            if (!dislikeCounts[category]) dislikeCounts[category] = 0;
+            dislikeCounts[category]++;
+            if (dislikeCounts[category] === 1) {
+                currentWeights[category] = currentWeights[category] >= 10 ? 10 : 3;
+            } else if (dislikeCounts[category] === 2) {
+                currentWeights[category] = 0;
+            } else {
+                currentWeights[category] = 0;
+            }
+            const slider = document.querySelector(`.weight-slider[data-tag="${category}"]`);
+            if (slider) {
+                slider.value = currentWeights[category];
+                document.querySelector(`.weight-label[data-label="${category}"]`).textContent = `${category} 权重：${Math.round(currentWeights[category])}%`;
+            }
+            updateRadarChart();
+            renderRecommendations();
+        }
+
+        function calculateHabitusStats() {
+            let stats = [50, 50, 50, 50, 50, 50];
+            if (currentUserProfile && currentUserProfile.metrics) {
+                stats[0] = currentUserProfile.metrics.l1 || 50;
+                stats[1] = currentUserProfile.metrics.l2 || 50;
+                stats[4] = currentUserProfile.metrics.l3 || 50;
+            }
+            const source = likedDishes.length > 0 ? likedDishes : sortedRecommendations.slice(0, 20);
+            source.forEach(dish => {
+                if (dish.flavor.match(/麻辣|酸辣|重油|咸鲜|复合/)) stats[0] += 2;
+                if (dish.flavor.match(/清淡|甜|本味/)) stats[0] -= 1;
+                if (dish.ingredient.match(/海鲜|混合|牛|羊/)) stats[1] += 2;
+                if (dish.ingredient.match(/素食|面食/)) stats[1] -= 1;
+                if (dish.technique.match(/炖|烤|发酵|熏/)) stats[2] += 3;
+                if (dish.technique.match(/凉拌|煮|炒/)) stats[2] -= 1;
+                if (dish.ingredient.match(/主食|面|粉|糕|糯米/)) stats[3] += 4;
+                if (dish.ingredient.match(/内脏|杂|脑|蛇|蛙|臭/)) stats[4] += 5;
+                stats[5] = Math.min(100, (new Set(source.map(d => d.cuisine)).size * 10));
+            });
+            return stats.map(s => Math.min(100, Math.max(0, s)));
+        }
+
+        function updateRadarChart() {
+            const ctx = document.getElementById('radar-chart').getContext('2d');
+            const data = calculateHabitusStats();
+            const tags = [];
+            if (data[0] > 70) tags.push("重口味信徒");
+            if (data[3] > 70) tags.push("碳水教主");
+            if (data[4] > 60) tags.push("食材探险家");
+            if (currentUserProfile.job === 'Tech') tags.push("脑力劳动代偿");
+            const tagContainer = document.getElementById('core-habitus-tags');
+            if (tagContainer) {
+                tagContainer.innerHTML =
+                    tags.map(t => `<span class="bg-primary text-white px-3 py-1 rounded-full text-xs mr-2 font-bold mb-1 inline-block">${t}</span>`).join('');
+            }
+            if (radarChart) radarChart.destroy();
+            radarChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['口味浓郁度', '资本投入度', '技法复杂度', '碳水依赖', '猎奇指数', '菜系探索'],
+                    datasets: [{
+                        label: '美食惯习模型',
+                        data: data,
+                        backgroundColor: 'rgba(255, 107, 53, 0.2)',
+                        borderColor: 'rgba(255, 107, 53, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#FF6B35'
+                    }]
+                },
+                options: {
+                    scales: { r: { beginAtZero: true, max: 100, ticks: { display: false } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function renderRecommendations() {
+            let list = [];
+            Object.keys(allDishesData).forEach(tag => {
+                const weight = currentWeights[tag] || 0;
+                if (weight <= 0) return;
+                allDishesData[tag].forEach(dish => {
+                    if (dislikedDishes.some(d => d.name === dish.name)) return;
+                    list.push({ ...dish, sortScore: Math.random() * weight });
+                });
+            });
+            list.sort((a, b) => b.sortScore - a.sortScore);
+            sortedRecommendations = list;
+            renderRecommendationsInternal();
+        }
+
+        function getRandomLowWeightDish() {
+            const allDishes = Object.values(allDishesData).flat();
+            const availableDishes = allDishes.filter(dish => {
+                return !likedDishes.some(l => l.name === dish.name) &&
+                    !dislikedDishes.some(dl => dl.name === dish.name);
+            });
+            if (availableDishes.length < 5) return null;
+            const randomIndex = Math.floor(Math.random() * availableDishes.length);
+            return { ...availableDishes[randomIndex], isRandom: true };
+        }
+
+        function renderRecommendationsInternal() {
+            const container = document.getElementById('recommendation-list');
+            container.innerHTML = '';
+            const displayList = sortedRecommendations.slice(0, displayedDishesCount);
+            const finalList = [];
+            let insertCount = 0;
+            for (let i = 0; i < displayList.length; i++) {
+                finalList.push(displayList[i]);
+                if ((i + 1 - insertCount) % 4 === 0 && i < displayList.length - 1) {
+                    const randomDish = getRandomLowWeightDish();
+                    if (randomDish) {
+                        finalList.push(randomDish);
+                        insertCount++;
+                    }
+                }
+            }
+            finalList.forEach(dish => {
+                container.appendChild(createDishCard(dish, dish.isRandom || false));
+            });
+            const loadMoreBtn = document.getElementById('load-more-btn');
+            if (displayedDishesCount >= sortedRecommendations.length) {
+                loadMoreBtn.style.display = 'none';
+            } else {
+                loadMoreBtn.style.display = 'block';
+                loadMoreBtn.textContent = `加载更多 (${sortedRecommendations.length - displayedDishesCount})`;
+            }
+        }
+
+        function createDishCard(dish, options = {}) {
+            const card = document.createElement('div');
+            card.className = 'card-hover bg-white rounded-xl overflow-hidden shadow-lg mb-8 flex flex-col';
+            card.dataset.dishName = dish.name;
+            const isRandomRecommendation = options === true || (typeof options === 'object' && options.isRandom);
+            const isDisliked = options === 'disliked' || (typeof options === 'object' && options.isDisliked);
+            const isLiked = !isDisliked && likedDishes.some(d => d.name === dish.name);
+            const heartIcon = isLiked ? 'fa-heart text-primary' : 'fa-heart-o text-gray-400';
+            const tagPillClass = isRandomRecommendation ? 'tag-pill-secondary' : 'tag-pill-primary';
+            const tagName = isRandomRecommendation ? `${dish.cuisine} (猜你喜欢)` : dish.cuisine;
+            const tagsHtml = `
+                <span class="text-[10px] ${tagPillClass.replace('tag-pill-', 'bg-')}/10 text-${tagPillClass.replace('tag-pill-', '')} px-2 py-0.5 rounded-full border">${tagName}</span>
+                <span class="text-[10px] bg-orange-50 text-orange-600 px-2 py-0.5 rounded-full border border-orange-100">${dish.flavor}</span>
+                <span class="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full border border-blue-100">${dish.ingredient.split('(')[0]}</span>
+            `;
+            let bottomSection = '';
+            if (isRandomRecommendation) {
+                bottomSection = `
+            <div class="border-t border-gray-100 pt-3 flex justify-between items-center mt-auto">
+                <button class="bg-secondary/10 hover:bg-secondary/20 text-secondary px-4 py-2 rounded-lg text-sm font-medium transition-colors" onclick="refreshRandomDish('${dish.name}')">
+                    <i class="fa fa-refresh mr-1"></i> 换一批
+                </button>
+                <button class="text-gray-400 hover:text-primary transition-colors" onclick="toggleDislike('${dish.name}')">
+                    <i class="fa fa-times text-lg"></i> 不喜欢
+                </button>
+            </div>`;
+            } else if (isDisliked) {
+                bottomSection = `
+            <div class="border-t border-gray-100 pt-3 flex justify-center items-center mt-auto">
+                <button class="text-primary hover:underline font-medium flex items-center gap-2" onclick="undoDislike('${dish.name}')">
+                    <i class="fa fa-undo"></i> 撤销屏蔽
+                </button>
+            </div>`;
+            } else {
+                bottomSection = `
+            <div class="border-t border-gray-100 pt-3 flex justify-between items-center mt-auto">
+                <button class="bg-primary/10 hover:bg-primary/20 text-primary px-4 py-2 rounded-lg text-sm font-medium transition-colors view-details-btn" data-dish-name="${dish.name}">
+                    查看详情
+                </button>
+                <button class="text-gray-400 hover:text-red-500 transition-colors" onclick="toggleLike('${dish.name}', this)">
+                    <i class="fa ${heartIcon} text-lg"></i>
+                </button>
+            </div>`;
+            }
+            card.innerHTML = `
+        <div class="relative h-48 bg-gray-100 overflow-hidden group cursor-pointer view-details-trigger" data-name="${dish.name}">
+            <img src="${dish.img || 'https://via.placeholder.com/400x300?text=' + encodeURI(dish.name)}" 
+                 class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" alt="${dish.name}">
+        </div>
+        <div class="p-4 flex-grow flex flex-col">
+            <div class="flex justify-between items-start mb-2">
+                 <h3 class="text-lg font-bold text-gray-800 leading-tight">${dish.name}</h3>
+                 <span class="bg-primary/10 text-primary text-sm font-bold px-2 py-1 rounded">¥${dish.price}</span>
+            </div>
+            <div class="flex flex-wrap gap-1 mb-3">
+                ${tagsHtml}
+            </div>
+            <p class="text-gray-500 text-xs mb-3 line-clamp-2 flex-grow">${dish.desc}</p>
+            ${bottomSection}
+        </div>
+    `;
+            return card;
+        }
+
+        function toggleLike(name, btn) {
+            const dish = findDishByName(name);
+            const idx = likedDishes.findIndex(d => d.name === name);
+            if (idx === -1) {
+                likedDishes.push(dish);
+                btn.innerHTML = '<i class="fa fa-heart text-primary text-lg"></i>';
+                adjustWeightsForLike(dish.cuisine, true);
+                BehaviorBuffer.track('like', name);
+            } else {
+                likedDishes.splice(idx, 1);
+                btn.innerHTML = '<i class="fa fa-heart-o text-gray-400 text-lg"></i>';
+                adjustWeightsForLike(dish.cuisine, false);
+            }
+            localStorage.setItem('likedDishes', JSON.stringify(likedDishes));
+            updateLikedDishesList();
+        }
+
+        function toggleDislike(name) {
+            const dish = findDishByName(name);
+            dislikedDishes.push(dish);
+            const card = document.querySelector(`.card-hover[data-dish-name="${name}"]`);
+            if (card) card.remove();
+            adjustWeightsBasedOnDislikes(dish.cuisine);
+            localStorage.setItem('dislikedDishes', JSON.stringify(dislikedDishes));
+            updateDislikedDishesList();
+        }
+
+        function findDishByName(name) {
+            return Object.values(allDishesData).flat().find(d => d.name === name);
+        }
+
+        function initReviewSystem() {
+            document.body.addEventListener('click', e => {
+                const trigger = e.target.closest('.view-details-btn') || e.target.closest('.view-details-trigger');
+                if (trigger) {
+                    e.stopPropagation();
+                    const name = trigger.dataset.dishName || trigger.dataset.name;
+                    if (name) showReviewModal(name);
+                }
+            });
+
+            document.body.addEventListener('click', e => {
+                if (e.target.matches('#user-rating-input i')) {
+                    const rating = parseInt(e.target.dataset.rating);
+                    const stars = document.querySelectorAll('#user-rating-input i');
+                    stars.forEach((star, index) => {
+                        if (index < rating) {
+                            star.classList.remove('fa-star-o', 'text-gray-300');
+                            star.classList.add('fa-star', 'text-yellow-400');
+                        } else {
+                            star.classList.remove('fa-star', 'text-yellow-400');
+                            star.classList.add('fa-star-o', 'text-gray-300');
+                        }
+                    });
+                    document.getElementById('user-rating-input').dataset.selectedRating = rating;
+                }
+            });
+
+            const modal = document.getElementById('review-modal');
+            modal.addEventListener('click', e => {
+                if (e.target === modal) closeReviewModal();
+            });
+
+            document.getElementById('submit-review').addEventListener('click', submitReview);
+        }
+
+        function calculateAverageRating(dishName) {
+            const dishReviews = reviews[dishName] || [];
+            if (dishReviews.length === 0) return 4.5; // 默认评分
+            const sum = dishReviews.reduce((acc, r) => acc + r.rating, 0);
+            return (sum / dishReviews.length).toFixed(1);
+        }
+
+        function showReviewModal(name) {
+            currentDetailDish = name;
+            detailViewStartTime = Date.now();
+            const dish = findDishByName(name);
+            if (!dish) return;
+
+            document.getElementById('modal-dish-name').textContent = dish.name;
+            document.getElementById('modal-dish-desc').textContent = dish.desc;
+            document.getElementById('modal-dish-img').src = dish.img || 'https://via.placeholder.com/300?text=' + encodeURI(dish.name);
+
+            // Display Average Rating
+            const avgRating = calculateAverageRating(name);
+            const starsHtml = Array(5).fill(0).map((_, i) =>
+                `<i class="fa ${i < Math.round(avgRating) ? 'fa-star text-yellow-400' : 'fa-star-o text-gray-300'}"></i>`
+            ).join('');
+
+            const descEl = document.getElementById('modal-dish-desc');
+            // Remove previous rating if any
+            const existingRating = descEl.nextElementSibling;
+            if (existingRating && existingRating.classList.contains('dish-avg-rating')) existingRating.remove();
+
+            const ratingDiv = document.createElement('div');
+            ratingDiv.className = 'dish-avg-rating flex items-center gap-2 mb-4 text-sm font-bold text-gray-700';
+            ratingDiv.innerHTML = `<span class="bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded">评分 ${avgRating}</span> <div class="flex">${starsHtml}</div>`;
+            descEl.parentNode.insertBefore(ratingDiv, descEl.nextSibling);
+
+            // Reset Input
+            const ratingSection = document.getElementById('rating-input-container');
+            if (ratingSection) {
+                ratingSection.innerHTML = `
+                    <div class="rating-stars flex space-x-1 mb-3 cursor-pointer" id="user-rating-input" data-selected-rating="0">
+                        <i class="fa fa-star-o text-gray-300 text-xl transition-transform hover:scale-110" data-rating="1"></i>
+                        <i class="fa fa-star-o text-gray-300 text-xl transition-transform hover:scale-110" data-rating="2"></i>
+                        <i class="fa fa-star-o text-gray-300 text-xl transition-transform hover:scale-110" data-rating="3"></i>
+                        <i class="fa fa-star-o text-gray-300 text-xl transition-transform hover:scale-110" data-rating="4"></i>
+                        <i class="fa fa-star-o text-gray-300 text-xl transition-transform hover:scale-110" data-rating="5"></i>
+                    </div>
+                `;
+            }
+
+            renderReviews(name);
+            document.getElementById('review-modal').style.display = 'block';
+        }
+
+        function closeReviewModal() {
+            if (currentDetailDish && detailViewStartTime) {
+                const duration = Date.now() - detailViewStartTime;
+                if (duration > 5000) {
+                    BehaviorBuffer.track('dwell', currentDetailDish, { duration_ms: duration });
+                }
+            }
+            document.getElementById('review-modal').style.display = 'none';
+        }
+
+        function submitReview() {
+            const comment = document.getElementById('review-comment').value;
+            const ratingInput = document.getElementById('user-rating-input');
+            const rating = parseInt(ratingInput ? ratingInput.dataset.selectedRating : 0);
+
+            if (!rating) return alert('请点击星星评分');
+            if (!comment) return alert('请输入评价内容');
+
+            if (!reviews[currentDetailDish]) reviews[currentDetailDish] = [];
+            reviews[currentDetailDish].unshift({
+                user: '我', content: comment, rating: rating, time: new Date().toLocaleDateString()
+            });
+
+            localStorage.setItem('dishReviews', JSON.stringify(reviews));
+            document.getElementById('review-comment').value = '';
+
+            // 广播评价事件
+            BehaviorBuffer.track('review', currentDetailDish, {
+                rating: rating,
+                keywords: comment // 发送原始评论供V14分析
+            });
+
+
+            showReviewModal(currentDetailDish);
+        }
+
+        function renderReviews(name) {
+            const list = document.getElementById('reviews-list');
+            list.innerHTML = (reviews[name] || []).map(r => `
+                <div class="review-item border-b border-gray-100 py-3">
+                    <div class="flex items-center mb-1">
+                        <div class="user-avatar w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs text-gray-600 font-bold mr-2">
+                            ${r.user.charAt(0)}
+                        </div>
+                        <span class="text-sm font-bold text-gray-700">${r.user}</span>
+                        <div class="ml-2 text-yellow-400 text-xs">
+                            ${Array(r.rating).fill('<i class="fa fa-star"></i>').join('')}
+                        </div>
+                        <span class="text-xs text-gray-400 ml-auto">${r.time}</span>
+                    </div>
+                    <div class="text-sm text-gray-600 pl-10">${r.content}</div>
+                </div>
+            `).join('') || '<div class="text-gray-400 text-sm py-4 text-center">暂无评价，快来抢沙发</div>';
+        }
+
+        function updateLikedDishesList() {
+            const container = document.getElementById('liked-dishes-list');
+            container.innerHTML = '';
+            likedDishes.forEach(dish => container.appendChild(createDishCard(dish)));
+        }
+
+        function updateDislikedDishesList() {
+            const container = document.getElementById('disliked-dishes-list');
+            container.innerHTML = '';
+            dislikedDishes.forEach(dish => {
+                container.appendChild(createDishCard(dish, 'disliked'));
+            });
+        }
+        function undoDislike(name) {
+            dislikedDishes = dislikedDishes.filter(d => d.name !== name);
+            localStorage.setItem('dislikedDishes', JSON.stringify(dislikedDishes));
+            updateDislikedDishesList();
+            renderRecommendationsInternal();
+        }
+
+        function refreshRandomDish(dishName) {
+            const card = document.querySelector(`.card-hover[data-dish-name="${dishName}"]`);
+            if (!card) return;
+            card.style.transition = 'transform 0.3s, opacity 0.3s';
+            card.style.transform = 'scale(0.95)';
+            card.style.opacity = '0';
+            setTimeout(() => {
+                card.remove();
+                const newRandomDish = getRandomLowWeightDish();
+                if (newRandomDish) {
+                    const container = document.getElementById('recommendation-list');
+                    const newCard = createDishCard(newRandomDish, true);
+                    newCard.style.opacity = '0';
+                    newCard.style.transform = 'translateY(10px)';
+                    container.appendChild(newCard);
+                    newCard.offsetHeight;
+                    newCard.style.transition = 'opacity 0.3s, transform 0.3s';
+                    newCard.style.opacity = '1';
+                    newCard.style.transform = 'translateY(0)';
+                }
+            }, 300);
+        }
+        function initContextMenu() {
+            const menu = document.getElementById('dislike-menu');
+            document.addEventListener('contextmenu', e => {
+                const card = e.target.closest('.card-hover');
+                if (card) {
+                    e.preventDefault();
+                    dislikeMenuContext.dishName = card.dataset.dishName;
+                    menu.style.display = 'block';
+                    menu.style.left = e.pageX + 'px';
+                    menu.style.top = e.pageY + 'px';
+                }
+            });
+            document.addEventListener('click', () => menu.style.display = 'none');
+            document.getElementById('dislike-menu-btn').onclick = () => {
+                if (dislikeMenuContext.dishName) toggleDislike(dislikeMenuContext.dishName);
+            };
+        }
+
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FF6B35',
+                        secondary: '#4ECDC4',
+                        accent: '#FFD166',
+                        dark: '#2A2D34',
+                        light: '#F7FFF7'
+                    },
+                    fontFamily: { inter: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .card-hover {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .tag-pill {
+            @apply inline-block px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition-colors;
+        }
+
+        .tag-pill-primary {
+            @apply bg-primary/10 text-primary hover:bg-primary hover:text-white;
+        }
+
+        .tag-pill-secondary {
+            @apply bg-secondary/10 text-secondary;
+        }
+
+        .tag-pill-accent {
+            @apply bg-accent/10 text-accent hover:bg-accent hover:text-black;
+        }
+
+        .tag-pill-dark {
+            @apply bg-dark/10 text-dark hover:bg-dark hover:text-white;
+        }
+
+        .tag-pill-selected {
+            @apply bg-primary text-white !important;
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+
+        .context-menu {
+            position: absolute;
+            z-index: 80;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            padding: 6px;
+            display: none;
+            min-width: 100px;
+        }
+
+        .context-menu button {
+            @apply w-full text-left px-4 py-3 text-base text-primary hover:bg-orange-100 rounded transition-colors flex items-center gap-3;
+        }
+
+        .review-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: white;
+            margin: 80px auto;
+            padding: 24px;
+            max-width: 600px;
+            border-radius: 16px;
+            animation: slideUp 0.3s ease;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .dna-float {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            z-index: 100;
+            animation: bounce 3s infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+    </style>
+</head>
+
+<body class="font-inter bg-light text-dark overflow-x-hidden pb-20">
+
+    <!-- 顶部导航 -->
+    <nav id="top-nav" class="bg-white/95 backdrop-blur-md shadow-sm fixed top-0 left-0 right-0 z-40 h-[64px]">
+        <div class="container mx-auto px-4 h-full flex justify-between items-center">
+            <h1 class="text-xl font-bold text-primary flex items-center">
+                <i class="fa fa-cutlery mr-2"></i> 美食天堂 V
+            </h1>
+            <div class="flex items-center relative w-full max-w-md ml-4 justify-end md:justify-center">
+                <input type="text" id="search-input" placeholder="搜索美食..."
+                    class="w-full bg-gray-100 focus:bg-white text-gray-700 border border-transparent focus:border-primary px-4 py-2 rounded-full text-sm font-medium transition-all mr-2 outline-none">
+                <button
+                    class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-full text-sm font-medium shrink-0">
+                    <i class="fa fa-search"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 二级导航 -->
+    <nav id="sub-nav"
+        class="bg-white/95 backdrop-blur-md shadow-sm fixed top-[64px] left-0 right-0 z-30 border-t border-gray-100">
+        <div class="container mx-auto px-4">
+            <ul
+                class="flex overflow-x-auto whitespace-nowrap gap-4 md:gap-8 py-4 text-base font-medium scrollbar-hide justify-start md:justify-center">
+                <li><a href="#hero" class="nav-link text-gray-600"><i
+                            class="fa fa-home nav-icon mr-2 text-lg"></i>首页</a></li>
+                <li><a href="#radar-section" class="nav-link text-gray-600"><i
+                            class="fa fa-pie-chart nav-icon mr-2 text-lg"></i>惯习图谱</a></li>
+                <li><a href="#weight-section" class="nav-link text-gray-600"><i
+                            class="fa fa-sliders nav-icon mr-2 text-lg"></i>口味偏好</a></li>
+                <li><a href="#categories" class="nav-link text-primary bg-primary/5"><i
+                            class="fa fa-list nav-icon mr-2 text-lg"></i>推荐列表</a></li>
+                <li><a href="#liked-dishes" class="nav-link text-gray-600"><i
+                            class="fa fa-heart nav-icon mr-2 text-lg"></i>收藏</a></li>
+                <li><a href="#disliked-dishes" class="nav-link text-gray-600"><i
+                            class="fa fa-thumbs-down nav-icon mr-2 text-lg"></i>不感兴趣</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- DNA  -->
+    <div id="dna-widget" class="dna-float hidden">
+        <button onclick="window.location.href='Z1.html'"
+            class="bg-primary text-white px-5 py-3 rounded-full shadow-xl font-bold text-sm flex items-center gap-2 border-2 border-white hover:bg-orange-600 transition-colors">
+            <i class="fa fa-fingerprint"></i>
+            <span>补全画像</span>
+            <span class="flex h-3 w-3 relative">
+                <span
+                    class="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-3 w-3 bg-yellow-500"></span>
+            </span>
+        </button>
+    </div>
+
+    <!-- 主内容 -->
+    <div id="mainContent" class="hidden pt-36">
+
+
+        <section id="hero"
+            class="relative h-[80vh] flex items-center justify-center overflow-hidden mb-12 -mt-12 rounded-b-[3rem]">
+            <div class="absolute inset-0 z-0 bg-dark">
+                <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=2070&auto=format&fit=crop"
+                    class="w-full h-full object-cover opacity-60" alt="Food">
+                <div class="absolute inset-0 bg-gradient-to-b from-dark/60 to-dark/30"></div>
+            </div>
+            <div class="container mx-auto px-4 z-10 text-center text-white">
+                <h1 class="text-5xl font-bold mb-4 drop-shadow-lg"><span class="text-primary">舌尖</span>寰宇 <span
+                        class="text-primary">全量</span>图谱</h1>
+                <p class="text-xl text-gray-200 mb-8 max-w-2xl mx-auto">基于味道、食材、技法、菜系四维度深度算法推荐</p>
+                <button onclick="startOrdering()"
+                    class="bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded-xl text-lg font-medium shadow-lg hover:scale-105 transition-transform">
+                    开始点餐
+                </button>
+            </div>
+        </section>
+
+        <!-- 雷达图 (核心惯习) -->
+        <section id="radar-section" class="py-12 bg-white">
+            <div class="container mx-auto px-4">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">饮食惯习六边形</h2>
+                    <p class="text-gray-500 text-sm">基于口味、食材、技法等六维数据分析您的深层偏好</p>
+                </div>
+                <div class="flex flex-col md:flex-row items-center justify-center gap-12">
+                    <div class="w-full max-w-md h-[350px]">
+                        <canvas id="radar-chart"></canvas>
+                    </div>
+                    <div class="w-full max-w-xs">
+                        <h3 class="font-bold text-gray-700 mb-4 border-l-4 border-primary pl-3">核心惯习标签</h3>
+                        <div id="core-habitus-tags" class="flex flex-col gap-y-2">
+                            <!-- JS 生成 -->
+                            <span class="text-gray-400 text-sm">正在分析您的行为数据...</span>
+                        </div>
+                        <div class="mt-6 bg-gray-50 p-4 rounded-lg text-xs text-gray-600 leading-relaxed">
+                            <p><strong>隐式追踪：</strong>系统正在通过您的停留时长(Dwell Time)分析潜意识偏好。</p>
+                            <p><strong>动态加权：</strong>根据您的职业与原乡数据修正推荐权重。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 权重调整 -->
+        <section id="weight-section" class="py-12 bg-gray-50 hidden">
+            <div class="container mx-auto px-4">
+                <h2 class="text-2xl font-bold text-center mb-8">菜系权重微调</h2>
+                <div id="weight-controls"
+                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-5xl mx-auto">
+                    <!-- JS 生成滑块 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 推荐列表 -->
+        <section id="categories" class="py-8">
+            <div class="container mx-auto px-4">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2">为您推荐</h2>
+                <div id="recommendation-list"
+                    class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <!-- JS 生成卡片 -->
+                </div>
+                <div class="text-center mt-8">
+                    <button id="load-more-btn"
+                        class="bg-gray-200 text-gray-700 px-6 py-2 rounded-full hover:bg-gray-300 transition-colors">
+                        加载更多
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 收藏列表 -->
+        <section id="liked-dishes" class="py-8 hidden">
+            <div class="container mx-auto px-4">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2">我的收藏</h2>
+                <div id="liked-dishes-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                </div>
+            </div>
+        </section>
+
+        <!-- 不感兴趣 -->
+        <section id="disliked-dishes" class="py-8 hidden">
+            <div class="container mx-auto px-4">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2">不感兴趣</h2>
+                <div id="disliked-dishes-list"
+                    class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- 评价模态框 -->
+    <div id="review-modal" class="review-modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h2 id="modal-dish-name" class="text-2xl font-bold text-gray-800 mb-2">菜品名称</h2>
+                    <p id="modal-dish-desc" class="text-gray-600 text-sm leading-relaxed mb-4"></p>
+                </div>
+                <img id="modal-dish-img" class="w-24 h-24 object-cover rounded-lg shadow-sm" src="" alt="菜品图片">
+            </div>
+
+            <div class="mb-6 p-4 bg-orange-50 rounded-lg">
+                <h3 class="text-lg font-semibold mb-3 text-gray-800">添加您的评价</h3>
+                <div id="rating-input-container" class="mb-3">
+                    <div class="rating-stars flex space-x-1 mb-1" id="user-rating-input" data-selected-rating="0">
+                        <i class="fa fa-star-o text-gray-300 text-xl cursor-pointer transition-transform hover:scale-110"
+                            data-rating="1"></i>
+                        <i class="fa fa-star-o text-gray-300 text-xl cursor-pointer transition-transform hover:scale-110"
+                            data-rating="2"></i>
+                        <i class="fa fa-star-o text-gray-300 text-xl cursor-pointer transition-transform hover:scale-110"
+                            data-rating="3"></i>
+                        <i class="fa fa-star-o text-gray-300 text-xl cursor-pointer transition-transform hover:scale-110"
+                            data-rating="4"></i>
+                        <i class="fa fa-star-o text-gray-300 text-xl cursor-pointer transition-transform hover:scale-110"
+                            data-rating="5"></i>
+                    </div>
+                    <p class="text-xs text-gray-500">点击星星打分</p>
+                </div>
+                <textarea id="review-comment"
+                    class="w-full p-3 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-primary mb-3"
+                    rows="3" placeholder="分享您的用餐体验..."></textarea>
+                <div class="text-right">
+                    <button id="submit-review"
+                        class="bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary/90 transition-colors font-medium">提交评价</button>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-bold mb-4 text-gray-800 border-b border-gray-100 pb-2">历史评价</h3>
+            <div id="reviews-list" class="max-h-60 overflow-y-auto space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- 右键菜单 -->
+    <div id="dislike-menu" class="context-menu">
+        <button id="dislike-menu-btn" class="text-primary">
+            <i class="fa fa-thumbs-down text-primary text-lg"></i> 不感兴趣
+        </button>
+    </div>
+
+</body>
+
+</html>

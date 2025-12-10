@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>美食天堂</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #fff7ed;
+            background-image: radial-gradient(circle at 10% 20%, rgba(254, 215, 170, 0.4) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(251, 146, 60, 0.2) 0%, transparent 20%);
+            background-attachment: fixed;
+        }
+
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #fed7aa;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #fdba74;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(249, 115, 22, 0.05);
+        }
+
+        .input-group {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+            transition: color 0.3s;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 14px 16px 14px 44px;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            background-color: #f9fafb;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            outline: none;
+            color: #374151;
+            font-size: 0.95rem;
+        }
+
+        .input-group:focus-within .input-field {
+            border-color: #f97316;
+            background-color: #fff;
+            box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.1);
+        }
+
+        .input-group:focus-within .input-icon {
+            color: #f97316;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%);
+            color: white;
+            border-radius: 12px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(234, 88, 12, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            padding: 0 20px;
+            height: 100%;
+            background-color: #fff;
+            border: 1px solid #fed7aa;
+            color: #f97316;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: #fff7ed;
+        }
+
+        .btn-secondary:disabled {
+            background-color: #f3f4f6;
+            color: #d1d5db;
+            border-color: #e5e7eb;
+            cursor: not-allowed;
+        }
+
+        .tab-container {
+            background-color: #f3f4f6;
+            border-radius: 14px;
+            padding: 4px;
+            display: flex;
+            margin-bottom: 24px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            font-weight: 600;
+            color: #6b7280;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .tab-btn.active {
+            background-color: #fff;
+            color: #f97316;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        /* 动效 */
+        .fade-enter {
+            animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hidden-view {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-md glass-card rounded-3xl overflow-hidden border border-white/50 relative">
+
+        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-400 via-red-500 to-purple-500"></div>
+
+        <div class="pt-8 pb-4 px-8 text-center">
+            <div
+                class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-100 to-orange-50 text-orange-600 mb-4 shadow-inner">
+                <i class="fa fa-utensils text-2xl"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800 tracking-tight">美食天堂 <span class="text-orange-500">V</span>
+            </h1>
+            <p class="text-gray-400 text-xs mt-2 uppercase tracking-widest font-medium">算法社会学 · 智能身份锚定</p>
+        </div>
+
+        <div class="px-8 pb-8">
+            <div class="tab-container">
+                <div class="tab-btn" id="tab-login" onclick="switchView('login')">账号登录</div>
+                <div class="tab-btn active" id="tab-register" onclick="switchView('register')">注册新用户</div>
+            </div>
+
+            <div id="view-register" class="space-y-5 fade-enter">
+
+                <!-- 基础信息 -->
+                <div class="space-y-4">
+                    <div class="input-group">
+                        <i class="fa fa-user input-icon"></i>
+                        <input type="text" id="reg-username" class="input-field" placeholder="您的专属昵称">
+                    </div>
+
+                    <div class="input-group">
+                        <i class="fa fa-mobile-alt input-icon"></i>
+                        <input type="tel" id="reg-phone" class="input-field" placeholder="11位手机号码 (身份唯一标识)"
+                            maxlength="11">
+                    </div>
+
+                    <div class="flex gap-3">
+                        <div class="input-group flex-1">
+                            <i class="fa fa-shield-alt input-icon"></i>
+                            <input type="text" id="reg-code" class="input-field" placeholder="验证码" maxlength="6">
+                        </div>
+                        <button id="btn-code-reg" class="btn-secondary w-32 h-14"
+                            onclick="sendCode('reg')">获取验证码</button>
+                    </div>
+
+                    <div class="input-group">
+                        <i class="fa fa-lock input-icon"></i>
+                        <input type="password" id="reg-pwd" class="input-field" placeholder="设置登录密码">
+                    </div>
+                </div>
+
+                <div class="relative py-2">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-gray-100"></div>
+                    </div>
+                    <div class="relative flex justify-center"><span
+                            class="bg-white px-2 text-xs text-orange-500 font-bold">完善画像数据 (影响推荐精度)</span></div>
+                </div>
+
+                <!-- 社会学属性 -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="input-group">
+                        <i class="fa fa-venus-mars input-icon"></i>
+                        <select id="reg-gender" class="input-field appearance-none bg-transparent">
+                            <option value="" disabled selected>性别</option>
+                            <option value="Male">男</option>
+                            <option value="Female">女</option>
+                        </select>
+                        <i
+                            class="fa fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-xs text-gray-300 pointer-events-none"></i>
+                    </div>
+                    <div class="input-group">
+                        <i class="fa fa-hourglass-half input-icon"></i>
+                        <select id="reg-age" class="input-field appearance-none bg-transparent">
+                            <option value="" disabled selected>年龄段</option>
+                            <option value="00s">00后 (18-25)</option>
+                            <option value="95s">95后 (26-30)</option>
+                            <option value="90s">90后 (31-35)</option>
+                            <option value="80s">80后 (36-45)</option>
+                            <option value="70s">70后 (46-55)</option>
+                        </select>
+                        <i
+                            class="fa fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-xs text-gray-300 pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <!-- 关键：原乡与现居 -->
+                <div class="input-group">
+                    <i class="fa fa-map-marker-alt input-icon"></i>
+                    <select id="reg-location" class="input-field appearance-none bg-transparent">
+                        <option value="" disabled selected>当前常驻省份</option>
+                        <option value="Beijing">北京</option>
+                        <option value="Tianjin">天津</option>
+                        <option value="Hebei">河北</option>
+                        <option value="Shanxi">山西</option>
+                        <option value="Inner Mongolia">内蒙古</option>
+                        <option value="Liaoning">辽宁</option>
+                        <option value="Jilin">吉林</option>
+                        <option value="Heilongjiang">黑龙江</option>
+                        <option value="Shanghai">上海</option>
+                        <option value="Jiangsu">江苏</option>
+                        <option value="Zhejiang">浙江</option>
+                        <option value="Anhui">安徽</option>
+                        <option value="Fujian">福建</option>
+                        <option value="Jiangxi">江西</option>
+                        <option value="Shandong">山东</option>
+                        <option value="Henan">河南</option>
+                        <option value="Hubei">湖北</option>
+                        <option value="Hunan">湖南</option>
+                        <option value="Guangdong">广东</option>
+                        <option value="Guangxi">广西</option>
+                        <option value="Hainan">海南</option>
+                        <option value="Chongqing">重庆</option>
+                        <option value="Sichuan">四川</option>
+                        <option value="Guizhou">贵州</option>
+                        <option value="Yunnan">云南</option>
+                        <option value="Tibet">西藏</option>
+                        <option value="Shaanxi">陕西</option>
+                        <option value="Gansu">甘肃</option>
+                        <option value="Qinghai">青海</option>
+                        <option value="Ningxia">宁夏</option>
+                        <option value="Xinjiang">新疆</option>
+                        <option value="Hong Kong">香港</option>
+                        <option value="Macau">澳门</option>
+                        <option value="Taiwan">台湾</option>
+                    </select>
+                    <i
+                        class="fa fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-xs text-gray-300 pointer-events-none"></i>
+                </div>
+
+                <!-- 关键：职业 -->
+                <div class="input-group">
+                    <i class="fa fa-briefcase input-icon"></i>
+                    <select id="reg-job" class="input-field appearance-none bg-transparent">
+                        <option value="" disabled selected>职业 (影响代谢与资本分析)</option>
+                        <option value="Tech">互联网/程序员 (脑力/久坐)</option>
+                        <option value="Student">在校学生 (价格敏感/探索)</option>
+                        <option value="Finance">金融/CBD白领 (高压/品质)</option>
+                        <option value="Sales">市场销售 (应酬/油腻风险)</option>
+                        <option value="Freelance">自由职业/设计 (不规律)</option>
+                        <option value="Medical">医生/护士 (熬夜/极度疲劳)</option>
+                        <option value="Admin">行政/事业单位 (规律/清淡)</option>
+                        <option value="Teacher">教师/教育工作者 (久坐/咽喉)</option>
+                        <option value="Service">餐饮/服务业 (体力/久站)</option>
+                        <option value="Worker">制造/工厂 (体力/高能耗)</option>
+                        <option value="Media">媒体/运营 (熬夜/焦虑)</option>
+                        <option value="Retiree">退休人员 (养生/休闲)</option>
+                    </select>
+                    <i
+                        class="fa fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-xs text-gray-300 pointer-events-none"></i>
+                </div>
+
+                <button onclick="handleRegister()" class="btn-primary mt-6 group">
+                    立即注册并生成画像
+                    <i class="fa fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                </button>
+            </div>
+
+            <!-- 2. 登录表单 -->
+            <div id="view-login" class="space-y-6 hidden-view fade-enter">
+                <div class="space-y-4 mt-4">
+                    <div class="input-group">
+                        <i class="fa fa-user input-icon"></i>
+                        <input type="text" id="login-user" class="input-field" placeholder="请输入用户名 / 手机号">
+                    </div>
+                    <div class="input-group">
+                        <i class="fa fa-lock input-icon"></i>
+                        <input type="password" id="login-pwd" class="input-field" placeholder="请输入密码">
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <a href="forgot_password.html"
+                        class="text-sm text-orange-500 hover:text-orange-600 font-medium transition-colors">
+                        忘记密码?
+                    </a>
+                </div>
+
+                <button class="btn-primary" onclick="alert('演示模式，请使用注册流程体验完整算法逻辑')">
+                    登录
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 模拟验证码弹窗 (Toast) -->
+    <div id="toast"
+        class="fixed top-6 left-1/2 -translate-x-1/2 bg-gray-800/90 text-white px-6 py-3 rounded-full shadow-2xl transform -translate-y-24 transition-all duration-500 opacity-0 z-50 text-sm flex items-center gap-3 backdrop-blur-md">
+        <i class="fa fa-comment-dots text-orange-400"></i>
+        <span>验证码已发送: <span class="text-orange-400 font-bold text-lg tracking-widest ml-1">491001</span></span>
+    </div>
+
+    <script>
+        const CHANNEL = new BroadcastChannel('smartfood_v4_channel');
+
+        // 数据映射表 (用于后端向量计算)
+        const AGE_MAP = { "00s": 22, "95s": 27, "90s": 32, "80s": 39, "70s": 48 };
+
+        // 职业元数据 (核心逻辑)
+        const JOB_META = {
+            "Tech": { sedentary: true, stress: 8 },
+            "Student": { sedentary: true, stress: 4 },
+            "Finance": { sedentary: true, stress: 9 },
+            "Sales": { sedentary: false, stress: 7 },
+            "Freelance": { sedentary: true, stress: 5 },
+            "Medical": { sedentary: false, stress: 10 },
+            "Admin": { sedentary: true, stress: 3 },
+            "Teacher": { sedentary: true, stress: 6 },
+            "Service": { sedentary: false, stress: 7 },
+            "Worker": { sedentary: false, stress: 8 },
+            "Media": { sedentary: true, stress: 7 },
+            "Retiree": { sedentary: true, stress: 2 }
+        };
+
+        // 视图切换控制器
+        function switchView(viewName) {
+            // 隐藏所有视图
+            document.getElementById('view-register').classList.add('hidden-view');
+            document.getElementById('view-login').classList.add('hidden-view');
+
+            // 移除 Tabs 激活状态
+            document.getElementById('tab-register').classList.remove('active');
+            document.getElementById('tab-login').classList.remove('active');
+
+            // 显示目标视图并激活 Tab
+            if (viewName === 'register') {
+                document.getElementById('view-register').classList.remove('hidden-view');
+                document.getElementById('tab-register').classList.add('active');
+            } else if (viewName === 'login') {
+                document.getElementById('view-login').classList.remove('hidden-view');
+                document.getElementById('tab-login').classList.add('active');
+            }
+        }
+
+        // 模拟验证码发送逻辑
+        let timer = null;
+        function sendCode(type) {
+            // 此处仅用于注册页，忘记密码页有独立文件
+            const btn = document.getElementById('btn-code-reg');
+            const phone = document.getElementById('reg-phone').value;
+
+            if (!phone || phone.length !== 11) {
+                showToast('请输入有效的11位手机号', true);
+                return;
+            }
+
+
+            showToast('验证码已发送: 491001', false, true);
+
+
+            let left = 60;
+            btn.disabled = true;
+            btn.innerText = `${left}s`;
+
+            if (timer) clearInterval(timer);
+
+            timer = setInterval(() => {
+                left--;
+                btn.innerText = `${left}s`;
+                if (left <= 0) {
+                    clearInterval(timer);
+                    btn.disabled = false;
+                    btn.innerText = '获取验证码';
+                }
+            }, 1000);
+        }
+
+        function showToast(msg, isError = false, isCode = false) {
+            const toast = document.getElementById('toast');
+            let content = '';
+
+            if (isCode) {
+                content = `<i class="fa fa-comment-dots text-orange-400"></i><span>验证码已发送: <span class="text-orange-400 font-bold text-lg tracking-widest ml-1">491001</span></span>`;
+            } else {
+                const icon = isError ? '<i class="fa fa-exclamation-circle text-red-400"></i>' : '<i class="fa fa-check-circle text-green-400"></i>';
+                content = `${icon}<span>${msg}</span>`;
+            }
+
+            toast.innerHTML = content;
+            toast.classList.remove('-translate-y-24', 'opacity-0');
+            setTimeout(() => toast.classList.add('-translate-y-24', 'opacity-0'), 3000);
+        }
+
+        // 核心逻辑：数据向量化与广播
+        function handleRegister() {
+            // 1. 获取基础数据
+            const username = document.getElementById('reg-username').value;
+            const phone = document.getElementById('reg-phone').value;
+            const code = document.getElementById('reg-code').value;
+            const location = document.getElementById('reg-location').value;
+            const job = document.getElementById('reg-job').value;
+            const ageGroup = document.getElementById('reg-age').value;
+            const gender = document.getElementById('reg-gender').value;
+
+            // 2. 基础校验
+            if (!username || !phone || !code || !location || !job || !ageGroup || !gender) {
+                showToast('请完善所有必填信息，以便算法精准画像', true);
+                return;
+            }
+            if (code !== '491001') {
+                showToast('验证码错误 (测试码: 491001)', true);
+                return;
+            }
+
+            // 3. 算法社会学处理：推断原乡 (Origin Inference)
+            // 逻辑：模拟漂泊者逻辑，如果手机号不是 138/139 老号段，且用户没选北京上海（原乡概率低），则随机赋予一个强口味原乡
+            //后续通过手机号段实现所属地判断，优化算法
+            let origin = location;
+            const phonePrefix = phone.substring(0, 3);
+            if (!['138', '139', '136'].includes(phonePrefix)) {
+                // 模拟漂泊者：原乡设为四川或湖南（口味惯习极强，容易产生冲突）
+                origin = Math.random() > 0.5 ? 'Sichuan' : 'Hunan';
+            }
+
+            // 4. 设备指纹嗅探 
+            const deviceTier = (window.screen.height > 800 && window.devicePixelRatio > 2) ? 'High' : 'Low';
+
+            // 5. 构建用户向量 
+            const userVector = {
+                username,
+                phone,
+                location, // 现居地 (环境)
+                origin,   // 原乡 (基因)
+                job,      // 职业 (资本)
+                ageGroup,
+                gender,
+                age_approx: AGE_MAP[ageGroup] || 30, // 用于BMI计算
+                job_meta: JOB_META[job] || { sedentary: false, stress: 5 }, // 职业元数据
+                device: deviceTier,
+                is_migrant: origin !== location,
+                timestamp: Date.now(),
+                tags: [],
+                metrics: { l1: 50, l2: 50, l3: 50 } // 初始三层资本分
+            };
+
+            // 6. 持久化存储
+            localStorage.setItem('finalUserProfile', JSON.stringify(userVector));
+            localStorage.setItem('currentUser', JSON.stringify(userVector));
+
+            // 7. 发送全链路初始化信号
+            CHANNEL.postMessage({
+                type: 'PROFILE_INIT',
+                payload: userVector
+            });
+
+            // 8. 跳转至显性采集 (Z1)
+            const btn = document.querySelector('#view-register button.btn-primary');
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = '<i class="fa fa-circle-o-notch fa-spin mr-2"></i> 正在构建数字分身...';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                window.location.href = 'Z1.html';
+            }, 1000);
+        }
+    </script>
+</body>
+
+</html>

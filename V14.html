@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户画像V-数字区分引擎</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #020617;
+            color: #94a3b8;
+            font-family: 'JetBrains Mono', monospace;
+            overflow: hidden;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            height: 100vh;
+        }
+
+        .panel {
+            border-right: 1px solid #1e293b;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel:last-child {
+            border-right: none;
+        }
+
+        .log-entry {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-left: 2px solid transparent;
+            margin-bottom: 2px;
+            animation: slideIn 0.2s;
+        }
+
+        .log-INIT {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+            color: #93c5fd;
+        }
+
+        .log-ACTION {
+            border-color: #f59e0b;
+            color: #fcd34d;
+        }
+
+        .log-INFER {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+            color: #fca5a5;
+            font-weight: bold;
+        }
+
+        .log-REVIEW {
+            border-color: #a855f7;
+            background: rgba(168, 85, 247, 0.1);
+            color: #e9d5ff;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .tag-badge {
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            margin: 2px;
+            display: inline-block;
+            transition: all 0.3s;
+        }
+
+        .tag-new {
+            animation: pop 0.5s;
+            border-color: #f59e0b;
+            color: #f59e0b;
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.2);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-grid">
+        <!-- 1. 数据流 -->
+        <div class="panel bg-slate-900">
+            <div class="p-3 border-b border-slate-800 font-bold text-xs flex justify-between items-center bg-slate-950">
+                <span><i class="fa-solid fa-satellite-dish mr-2 text-blue-500"></i>实时数据流</span>
+                <span id="conn-status" class="text-red-500 text-[10px]">● 离线</span>
+            </div>
+            <div id="log-container"
+                class="flex-1 overflow-y-auto p-2 font-mono text-[10px] flex flex-col-reverse scrollbar-thin"></div>
+        </div>
+
+        <!-- 2. 数字区分引擎 -->
+        <div class="panel bg-slate-950 relative">
+            <div class="p-3 border-b border-slate-800 font-bold text-xs text-center text-blue-400 bg-slate-900">
+                数字区分引擎
+            </div>
+
+            <div class="p-6 flex flex-col h-full overflow-y-auto scrollbar-thin">
+                <!-- 逻辑显示 -->
+                <div class="bg-slate-900/50 border border-slate-800 rounded p-4 mb-6 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-2 opacity-10"><i class="fa-solid fa-fingerprint text-6xl"></i>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="text-[10px] text-slate-500 uppercase">主体身份</div>
+                            <div id="p-name" class="text-xl font-bold text-white tracking-wider">等待数据...</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] text-slate-500 uppercase">设备指纹</div>
+                            <div id="p-device" class="font-bold text-xs text-blue-300 font-mono">--</div>
+                        </div>
+                    </div>
+                    <!-- 逻辑显示 -->
+                    <div class="grid grid-cols-4 gap-2 mt-4 text-center">
+                        <div class="bg-slate-900 p-2 rounded border border-slate-800">
+                            <div class="text-[10px] text-slate-500">身高预测</div>
+                            <div id="v3-height" class="text-xs font-bold text-emerald-400">--</div>
+                        </div>
+                        <div class="bg-slate-900 p-2 rounded border border-slate-800">
+                            <div class="text-[10px] text-slate-500">BMI 风险</div>
+                            <div id="v3-bmi" class="text-xs font-bold text-amber-400">--</div>
+                        </div>
+                        <div class="bg-slate-900 p-2 rounded border border-slate-800">
+                            <div class="text-[10px] text-slate-500">口味冲突</div>
+                            <div id="v3-conflict" class="text-xs font-bold text-red-400">--</div>
+                        </div>
+                        <div class="bg-slate-900 p-2 rounded border border-slate-800">
+                            <div class="text-[10px] text-slate-500">职业系数</div>
+                            <div id="v3-job" class="text-xs font-bold text-purple-400">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="h-64 mb-6 relative">
+                    <canvas id="brainRadar"></canvas>
+                </div>
+
+                <div class="border-t border-slate-800 pt-4 flex-grow flex flex-col">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold mb-2 flex justify-between">
+                        <span>推演触发器</span>
+                        <span id="trigger-count" class="bg-slate-800 px-1 rounded text-white">0</span>
+                    </div>
+                    <div id="logic-feed" class="space-y-2 overflow-y-auto h-0 flex-grow scrollbar-thin">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 矩阵输出 -->
+        <div class="panel bg-slate-900">
+            <div
+                class="p-3 border-b border-slate-800 font-bold text-xs text-purple-400 bg-slate-950 flex justify-between">
+                <span><i class="fa-solid fa-cube mr-2"></i>三维60标签矩阵</span>
+                <i class="fa-solid fa-rotate text-slate-600 cursor-pointer hover:text-white"
+                    onclick="location.reload()"></i>
+            </div>
+            <div class="p-4 flex-1 overflow-y-auto scrollbar-thin">
+                <div class="mb-6">
+                    <div class="text-[10px] text-slate-500 mb-1 font-bold uppercase tracking-wider">L1: 生理层 (Body)</div>
+                    <div id="tags-l1" class="flex flex-wrap min-h-[30px] content-start"></div>
+                </div>
+                <div class="mb-6">
+                    <div class="text-[10px] text-slate-500 mb-1 font-bold uppercase tracking-wider">L2: 资本层 (Capital)
+                    </div>
+                    <div id="tags-l2" class="flex flex-wrap min-h-[30px] content-start"></div>
+                </div>
+                <div class="mb-6">
+                    <div class="text-[10px] text-slate-500 mb-1 font-bold uppercase tracking-wider">L3: 文化层 (Taste)
+                    </div>
+                    <div id="tags-l3" class="flex flex-wrap min-h-[30px] content-start"></div>
+                </div>
+
+                <div class="mt-auto pt-4 border-t border-slate-800">
+                    <div class="bg-slate-800/50 p-3 rounded border-l-2 border-purple-500">
+                        <div class="text-[10px] text-slate-500 uppercase mb-1">隐式画像反推</div>
+                        <div id="final-persona" class="text-lg font-bold text-white leading-tight">校准中...</div>
+                        <div id="final-desc" class="text-xs text-slate-400 mt-2 leading-relaxed">等待显性输入(Z1) 与
+                            隐式行为(A2)...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CHANNEL = new BroadcastChannel('smartfood_v4_channel');
+
+        // 地区统计
+        const REGION_STATS = {
+            "Hunan": { baseHeight: 168, bmiOffset: -1 },
+            "Sichuan": { baseHeight: 167, bmiOffset: -1 },
+            "Chongqing": { baseHeight: 168, bmiOffset: -1 },
+            "Guangdong": { baseHeight: 165, bmiOffset: -2 },
+            "Guangxi": { baseHeight: 164, bmiOffset: -2 },
+            "Hainan": { baseHeight: 166, bmiOffset: -2 },
+            "North": { baseHeight: 175, bmiOffset: 1 },
+            "East": { baseHeight: 172, bmiOffset: 0 },
+            "Beijing": { baseHeight: 175, bmiOffset: 1 },
+            "Tianjin": { baseHeight: 174, bmiOffset: 1 },
+            "Hebei": { baseHeight: 173, bmiOffset: 1 },
+            "Shanxi": { baseHeight: 172, bmiOffset: 0 },
+            "Inner Mongolia": { baseHeight: 174, bmiOffset: 2 },
+            "Shanghai": { baseHeight: 172, bmiOffset: 0 },
+            "Shandong": { baseHeight: 176, bmiOffset: 1 },
+            "Jiangsu": { baseHeight: 171, bmiOffset: 0 },
+            "Zhejiang": { baseHeight: 170, bmiOffset: -1 },
+            "Anhui": { baseHeight: 170, bmiOffset: 0 },
+            "Fujian": { baseHeight: 169, bmiOffset: -1 },
+            "Jiangxi": { baseHeight: 168, bmiOffset: -1 },
+            "Henan": { baseHeight: 172, bmiOffset: 0 },
+            "Hubei": { baseHeight: 169, bmiOffset: 0 },
+            "Guizhou": { baseHeight: 165, bmiOffset: -1 },
+            "Yunnan": { baseHeight: 166, bmiOffset: -1 },
+            "Tibet": { baseHeight: 167, bmiOffset: 0 },
+            "Shaanxi": { baseHeight: 173, bmiOffset: 0 },
+            "Gansu": { baseHeight: 172, bmiOffset: 0 },
+            "Qinghai": { baseHeight: 171, bmiOffset: 0 },
+            "Ningxia": { baseHeight: 171, bmiOffset: 0 },
+            "Xinjiang": { baseHeight: 173, bmiOffset: 1 },
+            "Liaoning": { baseHeight: 174, bmiOffset: 1 },
+            "Jilin": { baseHeight: 175, bmiOffset: 1 },
+            "Heilongjiang": { baseHeight: 175, bmiOffset: 1 },
+            "Hong Kong": { baseHeight: 170, bmiOffset: -1 },
+            "Macau": { baseHeight: 169, bmiOffset: -1 },
+            "Taiwan": { baseHeight: 171, bmiOffset: 0 }
+        };
+
+        const FLAVOR_MAP = {
+            "Hunan": "Spicy", "Sichuan": "Spicy", "Chongqing": "Spicy", "Shaanxi": "Spicy", "Guizhou": "Sour/Spicy", "Yunnan": "Sour/Spicy", "Jiangxi": "Spicy",
+            "Guangdong": "Mild", "Zhejiang": "Mild", "Fujian": "Mild", "Hong Kong": "Mild", "Macau": "Mild",
+            "Jiangsu": "Sweet", "Shanghai": "Sweet", "Taiwan": "Sweet",
+            "Beijing": "Salty", "Tianjin": "Salty", "Hebei": "Salty", "Shandong": "Salty", "Henan": "Salty",
+            "Shanxi": "Sour", "Liaoning": "Salty", "Jilin": "Salty", "Heilongjiang": "Salty",
+            "Hubei": "Spicy/Salty", "Anhui": "Salty/Fresh"
+        };
+
+        // 系统状态
+        let state = {
+            profile: null,
+            tags: new Set(),
+            metrics: { l1: 50, l2: 50, l3: 50 },
+            dissonanceCounter: 0,
+            luxuryViews: 0
+        };
+
+        // 信号接收
+        CHANNEL.onmessage = (event) => {
+            const { type, payload } = event.data;
+            updateStatus(true);
+            log(type, payload);
+
+            if (type === 'PROFILE_INIT') handleInit(payload);
+            if (type === 'WIZARD_COMPLETE') handleWizard(payload);
+            if (type === 'ACTION_DWELL' || type === 'ACTION_LIKE') handleAction(payload);
+            if (type === 'ACTION_REVIEW') handleReview(payload);
+            if (type === 'STATUS_UPDATE') handleStatus(payload);
+        };
+
+        function updateStatus(online) {
+            const el = document.getElementById('conn-status');
+            if (online) {
+                el.innerText = "● 实时连接";
+                el.className = "text-emerald-500 animate-pulse font-bold";
+            }
+        }
+
+        function log(type, data) {
+            const el = document.getElementById('log-container');
+            const div = document.createElement('div');
+            let txt = '';
+
+            // 格式化时间
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-GB', { hour12: false });
+
+            if (type === 'PROFILE_INIT') txt = `初始化: ${data.username} (${data.job})`;
+            else if (type === 'WIZARD_COMPLETE') txt = `向导完成: ${data.cards.length} 张卡片`;
+            else if (type === 'ACTION_DWELL') {
+                txt = `停留: ${data.dish} (${data.duration.toFixed(1)}s)`;
+            }
+            else if (type === 'ACTION_LIKE') txt = `收藏: ${data.dish}`;
+            else if (type === 'ACTION_REVIEW') txt = `评价: ${data.dish} [${data.rating}星]`;
+            else txt = type;
+
+            let colorClass = 'log-INFO';
+            if (type.includes('INIT')) colorClass = 'log-INIT';
+            if (type.includes('ACTION')) colorClass = 'log-ACTION';
+            if (type.includes('INFER')) colorClass = 'log-INFER';
+            if (type.includes('REVIEW')) colorClass = 'log-REVIEW';
+
+            div.className = `log-entry ${colorClass}`;
+            div.innerHTML = `<span class="opacity-50 font-mono mr-1">[${timeStr}]</span> ${txt}`;
+            el.prepend(div);
+        }
+
+        // 核心逻辑
+
+        function calculateTasteConflict(origin, location) {
+            if (!origin || !location || origin === location) return { level: "低", desc: "本地" };
+
+            const originFlavor = FLAVOR_MAP[origin] || "Neutral";
+            const locationFlavor = FLAVOR_MAP[location] || "Neutral";
+
+            if (originFlavor === locationFlavor) return { level: "低", desc: `口味一致 (${originFlavor})` };
+            if ((originFlavor === "Spicy" || originFlavor === "Sour/Spicy") && locationFlavor === "Mild") return { level: "高", desc: "嗜辣基因 vs 清淡环境" };
+            if (originFlavor === "Mild" && (locationFlavor === "Spicy" || locationFlavor === "Salty")) return { level: "高", desc: "清淡基因 vs 重口环境" };
+
+            return { level: "中", desc: `${originFlavor} vs ${locationFlavor}` };
+        }
+
+        function calculateBMIRisk(jobMeta, age) {
+            let riskScore = 0;
+            if (jobMeta && jobMeta.sedentary) riskScore += 1;
+            if (age > 30) riskScore += 1;
+            if (age > 45) riskScore += 1;
+
+            if (riskScore === 0) return "低";
+            if (riskScore === 1) return "中";
+            if (riskScore >= 2) return "高";
+            return "未知";
+        }
+
+        function handleInit(data) {
+            state.profile = data;
+
+
+            document.getElementById('p-name').innerText = data.username;
+            document.getElementById('p-device').innerText = data.device;
+
+            // 计算统计数据
+            const rStat = REGION_STATS[data.origin] || { baseHeight: 170, bmiOffset: 0 };
+
+            // 身高预测
+            document.getElementById('v3-height').innerText = `~${rStat.baseHeight}cm`;
+
+
+            const bmiRisk = calculateBMIRisk(data.job_meta, data.age_approx);
+            document.getElementById('v3-bmi').innerText = bmiRisk;
+
+
+            const conflict = calculateTasteConflict(data.origin, data.location);
+            document.getElementById('v3-conflict').innerText = `${conflict.level} (${conflict.desc})`;
+
+
+            document.getElementById('v3-job').innerText = data.job;
+
+            // 初始标签 (L1/L2)
+            if (data.device === 'High') addTag('隐形资产', 'L2');
+            if (data.job_meta && data.job_meta.sedentary) addTag('脑力劳动', 'L1');
+            if (data.job_meta && data.job_meta.stress > 7) addTag('高压', 'L1');
+            if (data.job === 'Student') { addTag('价格敏感', 'L2'); addTag('猎奇', 'L3'); }
+            if (data.job === 'Retiree') { addTag('健康关注', 'L1'); addTag('时间富裕', 'L2'); }
+            if (data.job === 'Worker' || data.job === 'Service') { addTag('高能耗', 'L1'); addTag('体力劳动', 'L2'); }
+
+            if (conflict.level === "高") {
+                addTag('味蕾乡愁', 'L1');
+                triggerLogic('口味冲突', `检测到高冲突: ${conflict.desc}`);
+            }
+        }
+
+        function handleWizard(data) {
+            if (data.isSkipped) {
+                triggerLogic('数据缺失', '用户跳过向导，启用模糊逻辑。');
+                addTag('画像模糊', 'L3');
+            } else {
+                data.cards.forEach(card => {
+                    card.tags.forEach(t => addTag(t, card.type));
+                });
+                if (data.metrics) {
+                    state.metrics = data.metrics;
+                    updateMetrics(0, 0, 0);
+                }
+                triggerLogic('显性声明', `${data.cards.length} 个文化标记已添加。`);
+            }
+        }
+
+        function handleStatus(data) {
+            if (data.status === 'PROFILE_BLURRED') {
+                triggerLogic('画像模糊', '等待 A2 隐式信号修正画像。');
+            }
+        }
+
+        function handleAction(data) {
+            const tags = data.tags || [];
+            const price = data.price || 0;
+            const duration = data.duration || 0;
+            const isDwell = data.dish && duration > 5; // 有效停留
+
+            // 逻辑1：认知失调
+            if (state.tags.has('自律') || state.tags.has('健身')) {
+                if (tags.includes('高热量') || tags.includes('油炸') || tags.includes('甜')) {
+                    state.dissonanceCounter++;
+                    if (state.dissonanceCounter >= 2) {
+                        triggerLogic('认知失调', '显性(健康) != 隐式(垃圾食品)');
+                        addTag('口嫌体正直', 'L3');
+                        addTag('压力代偿', 'L1');
+                        updateMetrics(15, 0, -10);
+                        removeTag('自律');
+                    }
+                }
+            }
+
+            // 逻辑2：隐形富豪
+            if (state.profile && state.profile.device === 'Low' && price > 80 && isDwell) {
+                state.luxuryViews++;
+                if (state.luxuryViews >= 1) {
+                    triggerLogic('隐形富豪', `低端设备用户关注高端菜品 (¥${price})`);
+                    addTag('低调富豪', 'L2');
+                    removeTag('价格敏感');
+                    updateMetrics(0, 30, 10);
+                }
+            }
+
+            // 逻辑3：乡愁验证
+            if (state.profile && state.profile.origin !== state.profile.location) {
+                if ((state.profile.origin === 'Sichuan' || state.profile.origin === 'Hunan') && (tags.includes('麻辣') || tags.includes('辛辣'))) {
+                    triggerLogic('乡愁验证', '味蕾选择证实了原乡基因');
+                    addTag('原乡依赖', 'L3');
+                    updateMetrics(0, 0, 15);
+                }
+            }
+
+            if (tags.includes('高热量')) updateMetrics(2, 0, 0);
+            if (tags.includes('仪式感')) updateMetrics(0, -2, 5);
+            if (data.type === 'ACTION_LIKE') {
+                addTag('主动表达', 'L3');
+                updateMetrics(0, 0, 5);
+            }
+
+            updatePersona();
+        }
+
+        function handleReview(data) {
+            const rating = data.rating;
+            const keywords = data.keywords || "";
+
+            // 评价逻辑推演
+            if (rating >= 4) {
+                triggerLogic('味蕾共鸣', `用户给予高分 (${rating}星)，强化偏好权重。`);
+                addTag('美食鉴赏家', 'L3');
+                updateMetrics(0, 0, 10); // 增加文化资本
+            } else if (rating <= 2) {
+                triggerLogic('味觉排斥', `用户给予低分 (${rating}星)，降低相关权重。`);
+                addTag('挑剔食客', 'L3');
+                // 关键词分析
+                if (keywords.includes('辣')) {
+                    triggerLogic('口味修正', '用户排斥辣味，降低 L1 刺激阈值。');
+                    updateMetrics(-20, 0, 0);
+                }
+                if (keywords.includes('难吃')) {
+                    updateMetrics(0, -5, -5);
+                }
+            }
+
+            if (keywords.includes('好吃') || keywords.includes('鲜')) {
+                updateMetrics(5, 0, 5);
+            }
+        }
+
+
+
+        function addTag(name, layer) {
+            if (!state.tags.has(name)) {
+                state.tags.add(name);
+                const el = document.getElementById(`tags-${layer.toLowerCase()}`);
+                if (el) {
+                    const span = document.createElement('span');
+                    span.className = `tag-badge tag-new text-${layer === 'L1' ? 'orange' : layer === 'L2' ? 'blue' : 'purple'}-400`;
+                    span.innerText = name;
+                    span.id = `tag-${name}`;
+                    el.appendChild(span);
+                    setTimeout(() => span.classList.remove('tag-new'), 500);
+                }
+            }
+        }
+
+        function removeTag(name) {
+            if (state.tags.has(name)) {
+                state.tags.delete(name);
+                const el = document.getElementById(`tag-${name}`);
+                if (el) {
+                    el.style.opacity = '0.5';
+                    el.style.textDecoration = 'line-through';
+                }
+            }
+        }
+
+        function triggerLogic(title, desc) {
+            const el = document.getElementById('logic-feed');
+            const count = document.getElementById('trigger-count');
+            count.innerText = parseInt(count.innerText) + 1;
+
+            const div = document.createElement('div');
+            div.className = "bg-slate-900 border border-slate-700 p-2 rounded mb-2 text-[10px] border-l-2 border-red-500 animate-pulse-once";
+            div.innerHTML = `<div class="font-bold text-red-400 flex justify-between"><span>${title}</span><i class="fa-solid fa-microchip"></i></div><div class="text-slate-500 mt-1">${desc}</div>`;
+            el.prepend(div);
+        }
+
+        function updateMetrics(l1, l2, l3) {
+            state.metrics.l1 = Math.min(100, Math.max(0, state.metrics.l1 + l1));
+            state.metrics.l2 = Math.min(100, Math.max(0, state.metrics.l2 + l2));
+            state.metrics.l3 = Math.min(100, Math.max(0, state.metrics.l3 + l3));
+
+            radarChart.data.datasets[0].data = [state.metrics.l1, state.metrics.l2, state.metrics.l3];
+            radarChart.update();
+        }
+
+        function updatePersona() {
+            let title = "分析中...";
+            let desc = "正在收集更多数据点...";
+
+            if (state.tags.has('口嫌体正直')) {
+                title = "纠结的享乐主义者";
+                desc = "生理本能(Id) 战胜了 文化规训(Superego)。建议推送：低卡甜品（心理安慰）或欺骗餐。";
+            } else if (state.tags.has('低调富豪')) {
+                title = "隐形生活家";
+                desc = "资产投入在体验而非设备。建议推送：高性价比的顶级体验（Omakase/私厨）。";
+            } else if (state.tags.has('原乡依赖')) {
+                title = "味蕾乡愁者";
+                desc = "高度依赖原乡口味以对抗异地疏离感。建议推送：地道家乡菜，严禁改良菜。";
+            } else if (state.tags.has('脑力劳动') && state.tags.has('高压')) {
+                title = "高压精英";
+                desc = "需要高效率获取高热量抚慰。建议推送：重口味/甜食/酒精。";
+            } else if (state.profile && state.profile.job === 'Retiree') {
+                title = "银发养生族";
+                desc = "关注易消化与营养均衡。建议推送：软烂炖菜/低糖点心/滋补汤品。";
+            } else if (state.tags.has('高能耗') && state.tags.has('体力劳动')) {
+                title = "能量补充型";
+                desc = "体力消耗大，需高蛋白高碳水。建议推送：大份量快餐/红烧肉/盖浇饭。";
+            }
+
+            document.getElementById('final-persona').innerText = title;
+            document.getElementById('final-desc').innerText = desc;
+        }
+
+
+        const ctx = document.getElementById('brainRadar').getContext('2d');
+        const radarChart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['L1 生理', 'L2 资本', 'L3 文化'],
+                datasets: [{
+                    label: '画像状态',
+                    data: [50, 50, 50],
+                    borderColor: '#8b5cf6',
+                    backgroundColor: 'rgba(139, 92, 246, 0.2)',
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#8b5cf6',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                scales: {
+                    r: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { display: false },
+                        grid: { color: '#334155' },
+                        angleLines: { color: '#475569' },
+                        pointLabels: { color: '#94a3b8', font: { family: 'JetBrains Mono' } }
+                    }
+                },
+                plugins: { legend: { display: false } },
+                maintainAspectRatio: false
+            }
+        });
+    </script>
+</body>
+
+</html>
